@@ -9,6 +9,18 @@ for (const route of routes) {
   });
 }
 
+test("shows the account menu and keeps sign-out unavailable without authentication", async ({ page }) => {
+  await page.goto("/");
+
+  const accountMenu = page.locator(".desktop-header .user-menu");
+  await accountMenu.locator(".user-menu-trigger").click();
+
+  const signOut = accountMenu.getByRole("button", { name: "Salir" });
+  await expect(signOut).toBeVisible();
+  await expect(signOut).toBeDisabled();
+  await expect(accountMenu.locator(".user-menu-note")).toBeVisible();
+});
+
 test("creates, edits, persists, and deletes a garment", async ({ page }) => {
   const name = "Prenda de prueba";
 
