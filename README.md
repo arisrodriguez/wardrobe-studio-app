@@ -64,6 +64,6 @@ El proyecto puede desplegarse en [Vercel](https://vercel.com/) conectando el rep
 
 ## CI y promoción de ramas
 
-El flujo de GitHub Actions ejecuta `npm ci`, ESLint y la compilación de producción en cada push y pull request hacia `develop`, `qa` o `main`. Cuando un push a `develop` pasa las validaciones, el mismo commit se promueve en orden a `qa` y luego a `main`; la promoción no se ejecuta en pull requests. Las actualizaciones son fast-forward y no fuerzan las ramas.
+El flujo de GitHub Actions ejecuta `npm ci`, ESLint y la compilación de producción en cada push y pull request hacia `develop`, `qa` o `main`. Cuando un push a `develop` pasa las validaciones, el mismo commit se promueve a `qa`; la promoción no se ejecuta en pull requests y no actualiza `main`.
 
-El flujo usa `GITHUB_TOKEN` con permiso de escritura de contenido para promover ramas. Si hay reglas de protección que bloquean actualizaciones de GitHub Actions, deben permitir esta promoción automatizada.
+Prueba los cambios en `qa` y, cuando estén listos, abre y fusiona manualmente un pull request de `qa` a `main`. No se requiere aprobación de otra persona para este flujo individual. La promoción automática a `qa` usa `GITHUB_TOKEN` con permiso de escritura de contenido.
