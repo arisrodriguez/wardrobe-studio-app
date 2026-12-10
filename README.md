@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Wardrobe Studio
 
-## Getting Started
+Aplicación web para organizar un armario personal y crear combinaciones de ropa. La interfaz está disponible en español e inglés.
 
-First, run the development server:
+## Funcionalidades
+
+- Consultar y filtrar prendas por categoría, buscarlas y gestionar su información.
+- Crear y editar combinaciones de prendas, con ocasión, formalidad, estado y recomendaciones.
+- Explorar las combinaciones recomendadas y las 360 combinaciones de referencia.
+- Marcar prendas y combinaciones como favoritas.
+- Cambiar el idioma de la interfaz entre español e inglés.
+- Consultar un resumen del armario y de las combinaciones desde la página de inicio.
+
+## Tecnologías
+
+- Next.js 16 con App Router
+- React 19 y TypeScript
+- Tailwind CSS 4
+- Lucide React
+
+## Requisitos
+
+- Node.js compatible con Next.js 16
+- npm
+
+## Desarrollo local
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abre [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts disponibles
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run dev    # Servidor de desarrollo
+npm run lint   # Análisis estático con ESLint
+npm run build  # Compilación de producción
+npm run start  # Servidor de producción (después de compilar)
+```
 
-## Learn More
+## Secciones de la aplicación
 
-To learn more about Next.js, take a look at the following resources:
+| Ruta | Descripción |
+| --- | --- |
+| `/` | Resumen del armario y combinaciones destacadas |
+| `/wardrobe` | Inventario y gestión de prendas |
+| `/outfits` | Combinaciones recomendadas y guardadas |
+| `/all-combinations` | Catálogo de combinaciones de referencia |
+| `/builder` | Creación de combinaciones |
+| `/favorites` | Prendas y combinaciones favoritas |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Datos y persistencia
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+La aplicación inicia con datos de ejemplo definidos en `app/data/mock-wardrobe.ts`. Los cambios en prendas y combinaciones se guardan en el almacenamiento local (`localStorage`) del navegador y no se sincronizan entre dispositivos. Los favoritos y el idioma seleccionado se mantienen en memoria y se reinician al recargar la página. No hay autenticación ni una base de datos conectada en esta versión.
 
-## Deploy on Vercel
+Las 360 combinaciones de referencia se derivan de los datos del proyecto y se presentan como catálogo. La documentación de `docs/` incluye especificaciones, la hoja de datos de referencia y una hoja de ruta para una futura versión multiusuario.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Despliegue
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+El proyecto puede desplegarse en [Vercel](https://vercel.com/) conectando el repositorio y usando los comandos estándar de Next.js. Esta versión no requiere variables de entorno.
