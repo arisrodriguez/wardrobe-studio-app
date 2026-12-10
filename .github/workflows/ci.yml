@@ -10,7 +10,6 @@ on:
     branches:
       - develop
       - qa
-      - main
 
 permissions:
   contents: read
