@@ -61,3 +61,9 @@ Las 360 combinaciones de referencia se derivan de los datos del proyecto y se pr
 ## Despliegue
 
 El proyecto puede desplegarse en [Vercel](https://vercel.com/) conectando el repositorio y usando los comandos estándar de Next.js. Esta versión no requiere variables de entorno.
+
+## CI y promoción de ramas
+
+El flujo de GitHub Actions ejecuta `npm ci`, ESLint y la compilación de producción en cada push y pull request hacia `develop`, `qa` o `main`. Cuando un push a `develop` pasa las validaciones, el mismo commit se promueve en orden a `qa` y luego a `main`; la promoción no se ejecuta en pull requests. Las actualizaciones son fast-forward y no fuerzan las ramas.
+
+El flujo usa `GITHUB_TOKEN` con permiso de escritura de contenido para promover ramas. Si hay reglas de protección que bloquean actualizaciones de GitHub Actions, deben permitir esta promoción automatizada.
