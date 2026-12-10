@@ -53,12 +53,13 @@ jobs:
           retention-days: 7
 
   promote:
-    name: Promote develop to qa
+    name: Promote qa to main
     needs: validate
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: write
     concurrency:
       group: promote-branches
       cancel-in-progress: false
@@ -73,3 +74,13 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
         run: |
           git push origin "${GITHUB_SHA}:refs/heads/qa"
+      - name: Create or update pull request and enable auto-merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          pr_url="$(gh pr list --state open --base main --head qa --json url --jq '.[0].url // ""')"
+          if [ -z "$pr_url" ]; then
+            pr_url="$(gh pr create --base main --head qa --title "Promote qa to main" --body "Automated promotion after CI validation passed on develop.")"
+          fi
+          gh pr merge "$pr_url" --auto --merge

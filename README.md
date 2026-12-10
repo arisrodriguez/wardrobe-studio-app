@@ -67,6 +67,6 @@ El proyecto puede desplegarse en [Vercel](https://vercel.com/) conectando el rep
 
 ## CI y promoción de ramas
 
-El flujo de GitHub Actions ejecuta `npm ci`, ESLint, la compilación de producción y las pruebas end-to-end de Playwright en modo headless en pushes y pull requests hacia `develop`, `qa` o `main`. Cuando un push a `develop` pasa las validaciones, el mismo commit se promueve a `qa`; la promoción no se ejecuta en pull requests y no actualiza `main`. Al abrir un pull request de `qa` a `main`, las validaciones se repiten antes de fusionar. Los reportes de Playwright quedan disponibles como artifact de la ejecución.
+El flujo de GitHub Actions ejecuta `npm ci`, ESLint, la compilación de producción y las pruebas end-to-end de Playwright en modo headless en pushes y pull requests hacia `develop`, `qa` o `main`. Cuando un push a `develop` pasa las validaciones, el mismo commit se promueve a `qa`, se crea o actualiza un pull request de `qa` a `main` y se activa el auto-merge. La rama `main` se actualiza cuando pasan los checks requeridos; no hace falta crear ni aprobar el PR manualmente. Los reportes de Playwright quedan disponibles como artifact de la ejecución.
 
-Prueba los cambios en `qa` y, cuando estén listos, abre y fusiona manualmente un pull request de `qa` a `main`. No se requiere aprobación de otra persona para este flujo individual. La promoción automática a `qa` usa `GITHUB_TOKEN` con permiso de escritura de contenido.
+Para esta promoción automática, habilita **Allow auto-merge** en la configuración del repositorio. La protección de `main` debe permitir el auto-merge con el check `Validate` y no exigir aprobaciones. El flujo usa `GITHUB_TOKEN` para actualizar `qa` y gestionar el pull request.
