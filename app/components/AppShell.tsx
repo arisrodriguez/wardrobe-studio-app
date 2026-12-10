@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Grid2X2, Shirt, Layers3, WandSparkles, Menu, Heart } from "lucide-react";
+import { Grid2X2, Shirt, Layers3, WandSparkles, Menu, Heart, UserRound, LogOut } from "lucide-react";
 import { useState } from "react";
 import { LanguageProvider, useLanguage } from "./LanguageContext";
 import { FavoritesProvider } from "./FavoritesContext";
@@ -57,12 +57,18 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
       <main className="main-content">
         <header className="desktop-header">
           <span>{activeSection ? t(activeSection.label) : t("overview")}</span>
-          <LanguagePicker language={language} setLanguage={setLanguage} />
+          <div className="header-controls">
+            <LanguagePicker language={language} setLanguage={setLanguage} />
+            <UserMenu language={language} />
+          </div>
         </header>
         <header className="mobile-header">
           <button className="icon-button" onClick={() => setOpen(true)} aria-label={language === "es" ? "Abrir navegación" : "Open navigation"}><Menu size={20} /></button>
           <strong>Wardrobe Studio</strong>
-          <LanguagePicker language={language} setLanguage={setLanguage} compact />
+          <div className="header-controls">
+            <LanguagePicker language={language} setLanguage={setLanguage} compact />
+            <UserMenu language={language} />
+          </div>
         </header>
         {persistenceError && <p className="persistence-warning" role="status">{t("persistenceWarning")}</p>}
         {children}
@@ -78,5 +84,28 @@ function LanguagePicker({ language, setLanguage, compact = false }: { language: 
       <button type="button" className={language === "es" ? "selected" : ""} onClick={() => setLanguage("es")} aria-pressed={language === "es"}>ES</button>
       <button type="button" className={language === "en" ? "selected" : ""} onClick={() => setLanguage("en")} aria-pressed={language === "en"}>EN</button>
     </div>
+  );
+}
+
+function UserMenu({ language }: { language: "es" | "en" }) {
+  const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
+
+  return (
+    <details className="user-menu">
+      <summary className="user-menu-trigger" aria-label={t("account")}>
+        <UserRound size={18} />
+      </summary>
+      <div className="user-menu-popover">
+        <div className="user-menu-profile">
+          <span className="user-menu-avatar"><UserRound size={17} /></span>
+          <div><strong>{t("guestUser")}</strong><span>{t("privateWardrobe")}</span></div>
+        </div>
+        <button className="user-menu-signout" type="button" disabled>
+          <LogOut size={15} />
+          {t("signOut")}
+        </button>
+        <p className="user-menu-note">{t("authenticationRequired")}</p>
+      </div>
+    </details>
   );
 }
