@@ -53,6 +53,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0
       - name: Promote validated commit to qa
         env:
           GITHUB_SHA: ${{ github.sha }}
