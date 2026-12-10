@@ -39,7 +39,10 @@ npm run dev    # Servidor de desarrollo
 npm run lint   # Análisis estático con ESLint
 npm run build  # Compilación de producción
 npm run start  # Servidor de producción (después de compilar)
+npm run test:e2e # Pruebas end-to-end con Playwright (requiere build)
 ```
+
+Para ejecutar las pruebas end-to-end localmente por primera vez, instala Chromium con `npx playwright install chromium`. Las pruebas usan el servidor de producción generado por `npm run build` y se ejecutan sin abrir una ventana del navegador.
 
 ## Secciones de la aplicación
 
@@ -64,6 +67,6 @@ El proyecto puede desplegarse en [Vercel](https://vercel.com/) conectando el rep
 
 ## CI y promoción de ramas
 
-El flujo de GitHub Actions ejecuta `npm ci`, ESLint y la compilación de producción en cada push y pull request hacia `develop`, `qa` o `main`. Cuando un push a `develop` pasa las validaciones, el mismo commit se promueve en orden a `qa` y luego a `main`; la promoción no se ejecuta en pull requests. Las actualizaciones son fast-forward y no fuerzan las ramas.
+El flujo de GitHub Actions ejecuta `npm ci`, ESLint, la compilación de producción y las pruebas end-to-end de Playwright en modo headless en pushes y pull requests hacia `develop`, `qa` o `main`. Cuando un push a `develop` pasa las validaciones, el mismo commit se promueve a `qa`; la promoción no se ejecuta en pull requests y no actualiza `main`. Al abrir un pull request de `qa` a `main`, las validaciones se repiten antes de fusionar. Los reportes de Playwright quedan disponibles como artifact de la ejecución.
 
-El flujo usa `GITHUB_TOKEN` con permiso de escritura de contenido para promover ramas. Si hay reglas de protección que bloquean actualizaciones de GitHub Actions, deben permitir esta promoción automatizada.
+Prueba los cambios en `qa` y, cuando estén listos, abre y fusiona manualmente un pull request de `qa` a `main`. No se requiere aprobación de otra persona para este flujo individual. La promoción automática a `qa` usa `GITHUB_TOKEN` con permiso de escritura de contenido.
