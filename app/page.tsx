@@ -1,69 +1,61 @@
-import Image from "next/image";
+"use client";
+
+import Link from "next/link";
+import { ArrowUpRight, Plus } from "lucide-react";
+import { useLanguage } from "./components/LanguageContext";
+import { useFavorites } from "./components/FavoritesContext";
+import { useWardrobe } from "./components/WardrobeContext";
+import GarmentIllustration from "./components/GarmentIllustration";
+import { categoryName, formalityName, garmentColor, garmentName, occasionName, outfitName, statusName, translate } from "./data/translations";
 
 export default function Home() {
+  const { language } = useLanguage();
+  const { garmentIds: favoriteGarments, outfitIds: favoriteOutfits } = useFavorites();
+  const { garments, outfits } = useWardrobe();
+  const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
+  const recent = garments.slice(0, 4);
+  const featured = outfits.filter((outfit) => outfit.status !== "Draft").slice(0, 3);
+  const totalPieces = garments.reduce((total, garment) => total + garment.quantity, 0);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="page">
+      <div className="page-heading">
+        <div><p className="eyebrow">{t("overviewEyebrow")}</p><h1>{t("overviewTitle")}</h1></div>
+        <Link className="primary-button" href="/builder"><Plus size={17} />{t("buildOutfit")}</Link>
+      </div>
+      <section className="stats-grid" aria-label={t("overview")}>
+        <article className="stat-card"><span>{t("garments")}</span><strong>{totalPieces}</strong><small>{t("inventoryCount")}</small></article>
+        <article className="stat-card"><span>{t("savedOutfits")}</span><strong>{outfits.length}</strong><small>4 {language === "es" ? "ocasiones" : "occasions"}</small></article>
+        <article className="stat-card"><span>{t("activeOutfits")}</span><strong>{outfits.filter((item) => item.status === "Active").length}</strong><small>{t("readyToWear")}</small></article>
+        <Link className="stat-card stat-link" href="/favorites"><span>{t("favorites")}</span><strong>{favoriteGarments.length + favoriteOutfits.length}</strong><small>{favoriteGarments.length} {t(favoriteGarments.length === 1 ? "favoriteGarmentSingular" : "favoriteGarmentCount")} · {favoriteOutfits.length} {t(favoriteOutfits.length === 1 ? "favoriteOutfitSingular" : "favoriteOutfitCount")}</small></Link>
+      </section>
+      <section className="content-section">
+        <div className="section-heading"><div><p className="eyebrow">{t("wardrobe")}</p><h2>{t("recentlyAdded")}</h2></div><Link href="/wardrobe">{t("viewAll")} <ArrowUpRight size={15} /></Link></div>
+        <div className="garment-grid compact">
+          {recent.map((garment) => (
+            <article className="garment-card" key={garment.id}>
+              <div className="garment-image"><GarmentIllustration category={garment.category} tone={garment.tone} name={garmentName(garment, language)} itemType={garment.itemType} /></div>
+              <div className="garment-info"><strong>{garmentName(garment, language)}</strong><span>{categoryName(garment.category, language)} · {garmentColor(garment, language)}</span></div>
+            </article>
+          ))}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+      <section className="content-section">
+        <div className="section-heading"><div><p className="eyebrow">{t("combinations")}</p><h2>{t("outfits")}</h2></div><Link href="/outfits">{t("viewAll")} <ArrowUpRight size={15} /></Link></div>
+        <div className="outfit-grid">
+          {featured.map((outfit) => (
+            <Link className="outfit-card" href="/outfits" key={outfit.id}>
+              <div className="outfit-preview">
+                {outfit.garmentIds.slice(0, 4).map((id) => {
+                  const garment = garments.find((item) => item.id === id);
+                  return garment ? <div key={id} className="preview-item"><GarmentIllustration category={garment.category} tone={garment.tone} name={garmentName(garment, language)} itemType={garment.itemType} />{(garment.category === "Blazers" || garment.category === "Jackets") && <span className="preview-type-label">{categoryName(garment.category, language)}</span>}</div> : null;
+                })}
+              </div>
+              <div className="outfit-info"><div><strong>{outfitName(outfit, language)}</strong><span>{occasionName(outfit.occasion, language)} · {formalityName(outfit.formality, language)}</span></div><span className={`status ${outfit.status.toLowerCase()}`}>{statusName(outfit.status, language)}</span></div>
+            </Link>
+          ))}
         </div>
-      </main>
+      </section>
     </div>
   );
 }
