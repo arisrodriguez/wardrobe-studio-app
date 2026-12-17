@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Grid2X2, Shirt, Layers3, WandSparkles, Menu, Heart, UserRound, LogOut } from "lucide-react";
+import { Grid2X2, Shirt, Layers3, WandSparkles, Menu, Heart, UserRound, LogOut, Droplets } from "lucide-react";
 import { useState } from "react";
 import { LanguageProvider, useLanguage } from "./LanguageContext";
 import { FavoritesProvider } from "./FavoritesContext";
@@ -12,9 +12,10 @@ import { translate } from "../data/translations";
 const navItems = [
   { href: "/", label: "overview", icon: Grid2X2 },
   { href: "/wardrobe", label: "wardrobe", icon: Shirt },
+  { href: "/perfumes", label: "perfumes", icon: Droplets },
   { href: "/outfits", label: "outfits", icon: Layers3 },
-  { href: "/favorites", label: "favorites", icon: Heart },
   { href: "/builder", label: "builder", icon: WandSparkles },
+  { href: "/favorites", label: "favorites", icon: Heart },
 ] as const;
 
 export default function AppShell({ children }: { children: React.ReactNode }) {

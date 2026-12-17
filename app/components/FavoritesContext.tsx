@@ -7,10 +7,14 @@ import { useWardrobe } from "./WardrobeContext";
 type FavoritesContextValue = {
   garmentIds: string[];
   outfitIds: string[];
+  perfumeIds: string[];
   isGarmentFavorite: (id: string) => boolean;
   isOutfitFavorite: (id: string) => boolean;
+  isPerfumeFavorite: (id: string) => boolean;
   toggleGarmentFavorite: (id: string) => void;
   toggleOutfitFavorite: (id: string) => void;
+  togglePerfumeFavorite: (id: string) => void;
+  removePerfumeFavorite: (id: string) => void;
 };
 
 const FavoritesContext = createContext<FavoritesContextValue | null>(null);
@@ -24,6 +28,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const { garments, outfits } = useWardrobe();
   const [garmentIds, setGarmentIds] = useState<string[]>([]);
   const [outfitIds, setOutfitIds] = useState<string[]>([]);
+  const [perfumeIds, setPerfumeIds] = useState<string[]>([]);
 
   const availableGarmentIds = garmentIds.filter((id) => garments.some((garment) => garment.id === id));
   const availableOutfitIds = outfitIds.filter((id) => allCombinationIds.has(id) || outfits.some((outfit) => outfit.id === id));
@@ -31,10 +36,14 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const value: FavoritesContextValue = {
     garmentIds: availableGarmentIds,
     outfitIds: availableOutfitIds,
+    perfumeIds,
     isGarmentFavorite: (id) => availableGarmentIds.includes(id),
     isOutfitFavorite: (id) => availableOutfitIds.includes(id),
+    isPerfumeFavorite: (id) => perfumeIds.includes(id),
     toggleGarmentFavorite: (id) => setGarmentIds((current) => toggleId(current, id)),
     toggleOutfitFavorite: (id) => setOutfitIds((current) => toggleId(current, id)),
+    togglePerfumeFavorite: (id) => setPerfumeIds((current) => toggleId(current, id)),
+    removePerfumeFavorite: (id) => setPerfumeIds((current) => current.filter((item) => item !== id)),
   };
 
   return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>;

@@ -73,7 +73,7 @@ a { color: inherit; text-decoration: none; }
 .entity-action-button:hover { background: #f1f1ec; color: var(--foreground); }
 .entity-action-button.delete-action:hover { background: #f7ecea; color: #a34f45; }
 
-.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.stats-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .stat-card { min-height: 124px; display: flex; flex-direction: column; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 .stat-link:hover { border-color: #b7beaa; background: #fcfcf9; }
 .stat-card span { color: var(--muted); font-size: 12px; }
@@ -235,13 +235,55 @@ a { color: inherit; text-decoration: none; }
 .builder-details { display: grid; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .save-button { width: 100%; margin-top: 16px; }
 .toast { position: absolute; left: 18px; right: 18px; bottom: -54px; padding: 12px; border-radius: 8px; background: var(--olive-dark); color: white; text-align: center; font-size: 11px; box-shadow: 0 10px 30px rgba(40,44,35,.18); }
+.perfume-section { margin-top: 30px; }
+.perfume-heading-title, .favorites-heading-title { display: flex; align-items: center; gap: 10px; }
+.perfume-heading-title h2, .favorites-heading-title h2 { margin: 0; }
+.perfume-count-badge { min-width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; padding: 0 7px; border-radius: 999px; background: #e7eadf; color: var(--olive-dark); font-size: 11px; font-weight: 750; }
+.perfume-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.perfume-card { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.perfume-image { position: relative; height: 250px; overflow: hidden; background: #f0efea; }
+.perfume-image img { padding: 16px; object-fit: contain; }
+.perfume-image-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: radial-gradient(ellipse at center, #fafaf7 0%, #ebece5 100%); color: #858a79; font-size: 11px; }
+.perfume-favorite-button { position: absolute; top: 10px; right: 10px; z-index: 1; background: rgba(255,255,255,.94); box-shadow: 0 2px 8px rgba(32,34,32,.1); }
+.perfume-info { min-height: 104px; padding: 14px; }
+.perfume-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.perfume-title-row > div:first-child { min-width: 0; flex: 1 1 auto; }
+.perfume-title-row h3 { margin: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 1.35; }
+.perfume-card-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 1px; }
+.perfume-brand { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+.perfume-meta { margin: 9px 0 0; color: var(--muted); font-size: 11px; }
+.perfume-loading { padding: 20px; color: var(--muted); font-size: 12px; text-align: center; }
+.perfume-badge { flex: 0 0 auto; padding: 5px 8px; border-radius: 999px; background: #eaede5; color: var(--olive-dark); font-size: 10px; font-weight: 700; }
+.perfume-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.perfume-tag { padding: 5px 8px; border: 1px solid #e8e9e2; border-radius: 999px; background: #f7f7f3; color: #62675a; font-size: 10px; line-height: 1; }
+.perfume-form-modal { max-height: min(90vh, 820px); overflow-y: auto; }
+.perfume-upload-field { position: relative; min-height: 82px; display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px; border: 1px dashed #c9cbbf; border-radius: 9px; background: #fbfbf8; cursor: pointer; }
+.perfume-upload-field.has-image { border-style: solid; border-color: #b7beaa; background: #fff; }
+.perfume-upload-field:hover, .perfume-upload-field:focus-within { border-color: var(--olive); background: #f7f8f3; }
+.perfume-upload-icon { position: relative; width: 42px; height: 42px; display: grid; place-items: center; overflow: hidden; border-radius: 8px; background: #eaede5; color: var(--olive-dark); }
+.perfume-upload-icon img { object-fit: cover; }
+.perfume-upload-copy { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.perfume-upload-copy strong { color: var(--foreground); font-size: 11px; }
+.perfume-upload-copy > span { overflow: hidden; color: var(--olive-dark); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.perfume-upload-copy small { color: var(--muted); font-size: 10px; font-weight: 400; }
+.perfume-upload-input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.perfume-upload-remove { position: absolute; top: 7px; right: 7px; z-index: 2; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: white; color: #777a74; box-shadow: 0 2px 6px rgba(32,34,32,.08); }
+.perfume-upload-remove:hover { background: #f7ecea; color: #a34f45; }
+.form-grid .perfume-note-picker { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 9px; }
+.perfume-note-picker legend { padding: 0 4px; color: #686b64; font-size: 11px; font-weight: 700; }
+.perfume-note-help { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.4; }
+.perfume-note-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px 8px; }
+.form-grid .perfume-note-option { min-width: 0; display: flex; flex-direction: row; align-items: center; gap: 6px; padding: 5px 2px; color: var(--foreground); font-size: 10px; font-weight: 500; }
+.perfume-note-option input { width: 14px; height: 14px; flex: 0 0 auto; margin: 0; accent-color: var(--olive); }
+.perfume-form-tags { margin-top: 12px; }
 
 @media (max-width: 980px) {
   .sidebar { width: 190px; }
   .main-content { margin-left: 190px; }
   .page { padding-inline: 24px; }
-  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .garment-grid, .garment-grid.compact { grid-template-columns: repeat(2, 1fr); }
+  .perfume-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .outfit-grid { grid-template-columns: repeat(2, 1fr); }
   .builder-layout { grid-template-columns: 1fr; }
   .builder-panel { max-width: none; }
@@ -272,6 +314,7 @@ a { color: inherit; text-decoration: none; }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
   .stat-card { min-height: 110px; }
   .garment-grid, .garment-grid.compact, .outfit-grid { grid-template-columns: 1fr 1fr; }
+  .perfume-grid { grid-template-columns: 1fr 1fr; }
   .garment-image { height: 170px; }
   .outfit-preview { height: 170px; }
   .toolbar, .outfits-toolbar, .all-combinations-toolbar { grid-template-columns: 1fr; }
@@ -279,6 +322,7 @@ a { color: inherit; text-decoration: none; }
   .view-toggle { justify-self: end; }
   .category-filters { order: 2; }
   .form-grid { grid-template-columns: 1fr; }
+  .perfume-note-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .span-two { grid-column: span 1; }
   .builder-preview { min-height: 500px; }
   .flat-lay { min-height: 420px; grid-template-columns: repeat(2, 1fr); padding: 16px; }
@@ -299,6 +343,7 @@ a { color: inherit; text-decoration: none; }
   .outfit-actions .detail-toggle { margin-left: auto; }
   .garment-checkbox-list { grid-template-columns: 1fr; }
   .stats-grid, .garment-grid, .garment-grid.compact, .outfit-grid, .all-combinations-grid { grid-template-columns: 1fr; }
+  .perfume-grid { grid-template-columns: 1fr; }
   .garment-image { height: 230px; }
   .outfit-card.large .outfit-preview { height: 190px; }
   .flat-lay { grid-auto-rows: 125px; }
