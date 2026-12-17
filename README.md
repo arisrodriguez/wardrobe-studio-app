@@ -7,6 +7,7 @@ Aplicación web para organizar un armario personal y crear combinaciones de ropa
 - Consultar y filtrar prendas por categoría, buscarlas y gestionar su información.
 - Crear y editar combinaciones de prendas, con ocasión, formalidad, estado y recomendaciones.
 - Explorar las combinaciones recomendadas y las 360 combinaciones de referencia.
+- Gestionar perfumes y buscarlos por nombre, marca o nota en la colección y la lista de deseos.
 - Marcar prendas, combinaciones y perfumes como favoritos.
 - Cambiar el idioma de la interfaz entre español e inglés.
 - Consultar un resumen del armario y de las combinaciones desde la página de inicio.

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Droplets, Heart, Pencil, Plus, Trash2, Upload, X } from "lucide-react";
+import { Droplets, Heart, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
 import { useLanguage } from "../components/LanguageContext";
 import { useFavorites } from "../components/FavoritesContext";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -15,6 +15,26 @@ type PerfumeCardData = StoredPerfume & { imageSrc: string | null };
 
 function createId() {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function normalizeSearch(value: string) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+
+function matchesPerfume(perfume: StoredPerfume, query: string) {
+  if (!query) return true;
+  const searchValues = [
+    perfume.name,
+    perfume.brand,
+    perfume.concentration,
+    perfume.size,
+    ...perfume.notes.flatMap((noteId) => {
+      const note = commonPerfumeNotes.find((item) => item.id === noteId);
+      return [noteId, note?.es ?? "", note?.en ?? ""];
+    }),
+  ];
+
+  return searchValues.some((value) => normalizeSearch(value).includes(query));
 }
 
 function perfumeNoteLabel(noteId: string, language: "es" | "en") {
@@ -102,6 +122,7 @@ export default function PerfumesPage() {
   const [editingPerfumeId, setEditingPerfumeId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PerfumeCardData | null>(null);
   const [formError, setFormError] = useState("");
+  const [query, setQuery] = useState("");
   const [name, setName] = useState("");
   const [brand, setBrand] = useState("");
   const [concentration, setConcentration] = useState("");
@@ -276,8 +297,9 @@ export default function PerfumesPage() {
   };
 
   const editingPerfume = perfumes.find((perfume) => perfume.id === editingPerfumeId);
-  const collection = perfumes.filter((perfume) => perfume.list === "owned");
-  const desiredPerfumes = perfumes.filter((perfume) => perfume.list === "wishlist");
+  const normalizedQuery = normalizeSearch(query);
+  const collection = perfumes.filter((perfume) => perfume.list === "owned" && matchesPerfume(perfume, normalizedQuery));
+  const desiredPerfumes = perfumes.filter((perfume) => perfume.list === "wishlist" && matchesPerfume(perfume, normalizedQuery));
 
   return (
     <div className="page">
@@ -288,6 +310,18 @@ export default function PerfumesPage() {
         </button>
       </div>
       {persistenceError && <p className="persistence-warning" role="alert">{t("perfumeStorageError")}</p>}
+      <div className="toolbar perfume-search-toolbar" role="search" aria-label={t("searchPerfumes")}>
+        <label className="search-box">
+          <Search size={16} aria-hidden="true" />
+          <input
+            type="search"
+            aria-label={t("searchPerfumes")}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t("searchPerfumes")}
+          />
+        </label>
+      </div>
 
       <section className="content-section perfume-section">
         <div className="section-heading">
@@ -311,7 +345,7 @@ export default function PerfumesPage() {
             ))}
           </div>
         ) : (
-          <div className="empty-state"><Droplets size={24} /><h3>{t("noPerfumes")}</h3><p>{t("noPerfumesDescription")}</p></div>
+          <div className="empty-state"><Droplets size={24} /><h3>{normalizedQuery ? t("noPerfumeMatches") : t("noPerfumes")}</h3><p>{normalizedQuery ? t("adjustPerfumeSearch") : t("noPerfumesDescription")}</p></div>
         )}
       </section>
 
@@ -339,7 +373,7 @@ export default function PerfumesPage() {
             ))}
           </div>
         ) : (
-          <div className="empty-state"><Droplets size={24} /><h3>{t("wishlistEmpty")}</h3><p>{t("wishlistEmptyDescription")}</p></div>
+          <div className="empty-state"><Droplets size={24} /><h3>{normalizedQuery ? t("noPerfumeMatches") : t("wishlistEmpty")}</h3><p>{normalizedQuery ? t("adjustPerfumeSearch") : t("wishlistEmptyDescription")}</p></div>
         )}
       </section>
 
