@@ -70,6 +70,20 @@ test("shows the perfume collection and wishlist, and persists an uploaded perfum
   await expect(page.getByRole("heading", { name: "Lista de deseos" })).toBeVisible();
   await expect(page.locator(".perfume-card").filter({ hasText: "Supremacy Not Only Intense" })).toBeVisible();
   await expect(page.locator(".perfume-count-badge").nth(1)).toHaveText("11");
+  const perfumeSearch = page.getByRole("searchbox", { name: "Buscar perfume, marca o nota…" });
+  const collectionSection = page.locator(".perfume-section").nth(0);
+  const wishlistSection = page.locator(".perfume-section").nth(1);
+  await perfumeSearch.fill("ambar");
+  await expect(collectionSection.getByRole("heading", { name: "Rare Reef", exact: true })).toBeVisible();
+  await expect(wishlistSection.getByRole("heading", { name: "Supremacy Not Only Intense", exact: true })).toBeVisible();
+  await perfumeSearch.fill("perfume-no-existente");
+  await expect(collectionSection.getByRole("heading", { name: "No se encontraron perfumes" })).toBeVisible();
+  await expect(wishlistSection.getByRole("heading", { name: "No se encontraron perfumes" })).toBeVisible();
+  await expect(page.locator(".perfume-count-badge").first()).toHaveText("0");
+  await expect(page.locator(".perfume-count-badge").nth(1)).toHaveText("0");
+  await perfumeSearch.fill("");
+  await expect(page.locator(".perfume-count-badge").first()).toHaveText("3");
+  await expect(page.locator(".perfume-count-badge").nth(1)).toHaveText("11");
   const wishlistImages: Record<string, string> = {
     "Odyssey Mega": "/perfumes/armaf-odissey-mega.webp",
     "9 PM Night Out": "/perfumes/afnan-9-pm-night-out.webp",
