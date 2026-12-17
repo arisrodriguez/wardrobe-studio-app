@@ -7,7 +7,7 @@ Aplicación web para organizar un armario personal y crear combinaciones de ropa
 - Consultar y filtrar prendas por categoría, buscarlas y gestionar su información.
 - Crear y editar combinaciones de prendas, con ocasión, formalidad, estado y recomendaciones.
 - Explorar las combinaciones recomendadas y las 360 combinaciones de referencia.
-- Marcar prendas y combinaciones como favoritas.
+- Marcar prendas, combinaciones y perfumes como favoritos.
 - Cambiar el idioma de la interfaz entre español e inglés.
 - Consultar un resumen del armario y de las combinaciones desde la página de inicio.
 
@@ -50,14 +50,15 @@ Para ejecutar las pruebas end-to-end localmente por primera vez, instala Chromiu
 | --- | --- |
 | `/` | Resumen del armario y combinaciones destacadas |
 | `/wardrobe` | Inventario y gestión de prendas |
+| `/perfumes` | Colección de perfumes y lista de deseos |
 | `/outfits` | Combinaciones recomendadas y guardadas |
 | `/all-combinations` | Catálogo de combinaciones de referencia |
 | `/builder` | Creación de combinaciones |
-| `/favorites` | Prendas y combinaciones favoritas |
+| `/favorites` | Prendas, combinaciones y perfumes favoritos |
 
 ## Datos y persistencia
 
-La aplicación inicia con datos de ejemplo definidos en `app/data/mock-wardrobe.ts`. Los cambios en prendas y combinaciones se guardan en el almacenamiento local (`localStorage`) del navegador y no se sincronizan entre dispositivos. Los favoritos y el idioma seleccionado se mantienen en memoria y se reinician al recargar la página. No hay autenticación ni una base de datos conectada en esta versión.
+La aplicación inicia con datos de ejemplo definidos en `app/data/mock-wardrobe.ts`. Los cambios en prendas y combinaciones se guardan en el almacenamiento local (`localStorage`) del navegador y no se sincronizan entre dispositivos. Los perfumes que agregues, con imágenes opcionales, se guardan en IndexedDB del navegador y tampoco se sincronizan entre dispositivos. Los favoritos de prendas, combinaciones y perfumes, así como el idioma seleccionado, se mantienen en memoria y se reinician al recargar la página. No hay autenticación ni una base de datos remota conectada en esta versión.
 
 Las 360 combinaciones de referencia se derivan de los datos del proyecto y se presentan como catálogo. La documentación de `docs/` incluye especificaciones, la hoja de datos de referencia y una hoja de ruta para una futura versión multiusuario.
 
