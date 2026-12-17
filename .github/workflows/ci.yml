@@ -82,4 +82,24 @@ jobs:
           if [ -z "$pr_url" ]; then
             pr_url="$(gh pr create --base main --head qa --title "Promote qa to main" --body "Automated promotion after CI validation passed on develop.")"
           fi
-          gh pr merge "$pr_url" --auto --merge
+          for attempt in 1 2 3 4 5; do
+            if merge_output="$(gh pr merge "$pr_url" --auto --merge 2>&1)"; then
+              printf '%s\n' "$merge_output"
+              exit 0
+            else
+              merge_status=$?
+            fi
+
+            printf '%s\n' "$merge_output"
+            if [[ "$merge_output" != *"Pull request is in unstable status"* ]]; then
+              exit "$merge_status"
+            fi
+            if [ "$attempt" -eq 5 ]; then
+              echo "::error::GitHub pull request remained unstable after $attempt attempts."
+              exit "$merge_status"
+            fi
+
+            sleep_seconds=$((attempt * 5))
+            echo "GitHub is still calculating the pull request status; retrying in ${sleep_seconds}s (attempt $((attempt + 1))/5)."
+            sleep "$sleep_seconds"
+          done
