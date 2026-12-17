@@ -78,12 +78,18 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
+          commit_subject="$(git log -1 --format=%s "$GITHUB_SHA")"
+          pr_body="Automated promotion after CI validation passed on develop.
+
+          Source commit: $GITHUB_SHA"
           pr_url="$(gh pr list --state open --base main --head qa --json url --jq '.[0].url // ""')"
           if [ -z "$pr_url" ]; then
-            pr_url="$(gh pr create --base main --head qa --title "Promote qa to main" --body "Automated promotion after CI validation passed on develop.")"
+            pr_url="$(gh pr create --base main --head qa --title "$commit_subject" --body "$pr_body")"
+          else
+            gh pr edit "$pr_url" --title "$commit_subject" --body "$pr_body"
           fi
           for attempt in 1 2 3 4 5; do
-            if merge_output="$(gh pr merge "$pr_url" --auto --merge 2>&1)"; then
+            if merge_output="$(gh pr merge "$pr_url" --auto --squash --subject "$commit_subject" --body "$pr_body" 2>&1)"; then
               printf '%s\n' "$merge_output"
               exit 0
             else
