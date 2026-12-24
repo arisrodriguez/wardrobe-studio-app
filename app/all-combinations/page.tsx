@@ -99,8 +99,8 @@ export default function AllCombinationsPage() {
                 ...optionalGarments.map((garment) => `${garmentShortName(garment, language)} (${t("optional").toLowerCase()})`),
               ];
               return (
-                <article className="all-combination-card" key={combination.id}>
-                  <div className="all-combination-preview">
+                <article className="all-combination-card card reveal" key={combination.id}>
+                  <div className="all-combination-preview media">
                     {previewGarments.map((garment) => (
                       <div className="preview-item" key={garment.id}>
                         <GarmentIllustration category={garment.category} tone={garment.tone} name={garmentName(garment, language)} itemType={garment.itemType} />
@@ -112,7 +112,7 @@ export default function AllCombinationsPage() {
                   <div className="all-combination-body">
                     <div className="all-combination-heading">
                       <div><p className="eyebrow">{combinationStyle(combination.style, language)}</p><strong>{outfitName(combination, language)}</strong></div>
-                      <button className={`favorite-button ${isOutfitFavorite(combination.id) ? "is-favorite" : ""}`} type="button" aria-label={isOutfitFavorite(combination.id) ? t("removeFavorite") : t("addFavorite")} aria-pressed={isOutfitFavorite(combination.id)} onClick={() => toggleOutfitFavorite(combination.id)}><Heart size={17} fill={isOutfitFavorite(combination.id) ? "currentColor" : "none"} /></button>
+                      <button className={`favorite-button fav ${isOutfitFavorite(combination.id) ? "is-favorite" : ""}`} type="button" aria-label={isOutfitFavorite(combination.id) ? t("removeFavorite") : t("addFavorite")} title={isOutfitFavorite(combination.id) ? t("removeFavorite") : t("addFavorite")} aria-pressed={isOutfitFavorite(combination.id)} onClick={() => toggleOutfitFavorite(combination.id)}><Heart size={17} fill={isOutfitFavorite(combination.id) ? "currentColor" : "none"} /></button>
                     </div>
                     <p className="all-combination-meta">{sleevesName(combination.sleeves, language)} · {formalityName(combination.formality, language)}</p>
                     {additionalLabels.length > 0 && <p className="all-combination-extras"><strong>{t("alsoIncludes")}:</strong> {additionalLabels.join(" · ")}</p>}

@@ -5,12 +5,14 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { Droplets, Heart, ArrowUpRight } from "lucide-react";
 import { allCombinations } from "../data/all-combinations";
-import { getSavedPerfumes, type StoredPerfume } from "../data/perfume-storage";
-import { commonPerfumeNotes, seededPerfumes, sortPerfumeNotes } from "../data/perfumes";
+import { getSavedCustomPerfumeNotes, getSavedPerfumes, type CustomPerfumeNote, type StoredPerfume } from "../data/perfume-storage";
+import { seededPerfumes } from "../data/perfumes";
 import { useFavorites } from "../components/FavoritesContext";
 import { useLanguage } from "../components/LanguageContext";
 import { useWardrobe } from "../components/WardrobeContext";
 import GarmentIllustration from "../components/GarmentIllustration";
+import PerfumeNoteGroups from "../components/PerfumeNoteGroups";
+import PerfumeOccasion from "../components/PerfumeOccasion";
 import { categoryName, combinationStyle, formalityName, garmentColor, garmentName, itemTypeName, occasionName, outfitName, sleevesName, socksName, translate } from "../data/translations";
 
 type FavoritePerfume = StoredPerfume & { imageSrc: string | null };
@@ -20,6 +22,7 @@ export default function FavoritesPage() {
   const { garmentIds, outfitIds, perfumeIds, toggleGarmentFavorite, toggleOutfitFavorite, togglePerfumeFavorite } = useFavorites();
   const { garments, outfits } = useWardrobe();
   const [perfumes, setPerfumes] = useState<FavoritePerfume[]>([]);
+  const [customPerfumeNotes, setCustomPerfumeNotes] = useState<CustomPerfumeNote[]>([]);
   const [loadingPerfumes, setLoadingPerfumes] = useState(true);
   const [perfumeStorageError, setPerfumeStorageError] = useState(false);
   const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
@@ -30,8 +33,19 @@ export default function FavoritesPage() {
   useEffect(() => {
     let active = true;
     const objectUrls = new Set<string>();
-    void getSavedPerfumes(seededPerfumes).then((savedPerfumes) => {
+    void Promise.all([
+      getSavedPerfumes(seededPerfumes),
+      getSavedCustomPerfumeNotes().catch((error: unknown) => {
+        console.error("Unable to load custom perfume notes for favorites.", error);
+        return null;
+      }),
+    ]).then(([savedPerfumes, savedCustomNotes]) => {
       if (!active) return;
+      if (savedCustomNotes) {
+        setCustomPerfumeNotes(savedCustomNotes);
+      } else {
+        setPerfumeStorageError(true);
+      }
       setPerfumes(savedPerfumes.map((perfume) => {
         let imageSrc: string | null;
         if (typeof perfume.image === "string") {
@@ -92,7 +106,7 @@ export default function FavoritesPage() {
                     <div className="garment-info">
                       <div className="garment-title-row">
                         <strong>{garmentName(garment, language)}</strong>
-                        <button className="favorite-button is-favorite" type="button" aria-label={t("removeFavorite")} aria-pressed="true" onClick={() => toggleGarmentFavorite(garment.id)}><Heart size={17} fill="currentColor" /></button>
+                        <button className="favorite-button fav is-favorite" type="button" aria-label={t("removeFavorite")} title={t("removeFavorite")} aria-pressed="true" onClick={() => toggleGarmentFavorite(garment.id)}><Heart size={17} fill="currentColor" /></button>
                       </div>
                       <span>{categoryName(garment.category, language)} · {garmentColor(garment, language)}</span>
                       {garment.brand && <span>{t("brand")}: {garment.brand}</span>}
@@ -122,7 +136,7 @@ export default function FavoritesPage() {
                     </div>
                     <div className="outfit-info">
                       <div><strong>{outfitName(outfit, language)}</strong><span>{"style" in outfit && typeof outfit.style === "string" ? combinationStyle(outfit.style, language) : `${occasionName(outfit.occasion, language)} · ${formalityName(outfit.formality, language)}`}</span></div>
-                      <button className="favorite-button is-favorite" type="button" aria-label={t("removeFavorite")} aria-pressed="true" onClick={() => toggleOutfitFavorite(outfit.id)}><Heart size={17} fill="currentColor" /></button>
+                      <button className="favorite-button fav is-favorite" type="button" aria-label={t("removeFavorite")} title={t("removeFavorite")} aria-pressed="true" onClick={() => toggleOutfitFavorite(outfit.id)}><Heart size={17} fill="currentColor" /></button>
                     </div>
                     <div className="favorite-outfit-items">
                       {outfit.garmentIds.map((id) => {
@@ -155,7 +169,7 @@ export default function FavoritesPage() {
               <div className="perfume-grid">
                 {favoritePerfumes.map((perfume) => (
                   <article className="perfume-card" key={perfume.id}>
-                    <div className="perfume-image">
+                    <div className="perfume-image float">
                       {perfume.imageSrc ? (
                         <Image src={perfume.imageSrc} alt={perfume.name} fill sizes="(max-width: 700px) 100vw, (max-width: 980px) 50vw, 33vw" unoptimized />
                       ) : (
@@ -165,9 +179,10 @@ export default function FavoritesPage() {
                         </div>
                       )}
                       <button
-                        className="favorite-button perfume-favorite-button is-favorite"
+                        className="favorite-button perfume-favorite-button fav is-favorite"
                         type="button"
                         aria-label={`${t("removeFavorite")}: ${perfume.name}`}
+                        title={t("removeFavorite")}
                         aria-pressed="true"
                         onClick={() => togglePerfumeFavorite(perfume.id)}
                       >
@@ -183,15 +198,8 @@ export default function FavoritesPage() {
                         <span className="perfume-badge">{perfume.list === "wishlist" ? t("desired") : t("myPerfumes")}</span>
                       </div>
                       <p className="perfume-meta">{[perfume.concentration, perfume.size].filter(Boolean).join(" · ")}</p>
-                      {perfume.notes.length > 0 && (
-                        <div className="perfume-tags" aria-label={t("perfumeNotes")}>
-                          {sortPerfumeNotes(perfume.notes, language).map((note) => (
-                            <span className="perfume-tag" key={note}>
-                              {commonPerfumeNotes.find((item) => item.id === note)?.[language] ?? note}
-                            </span>
-                          ))}
-                        </div>
-                      )}
+                      <PerfumeOccasion occasion={perfume.occasion} language={language} />
+                      <PerfumeNoteGroups notes={perfume.notes} language={language} customNotes={customPerfumeNotes} />
                     </div>
                   </article>
                 ))}
