@@ -52,7 +52,7 @@ export default function BuilderPage() {
           <div className="preview-heading"><div><span className="eyebrow">{t("livePreview")}</span><h2>{name || t("untitledOutfit")}</h2></div><span className="draft-label">{t("draft")}</span></div>
           <div className="flat-lay">
             {selectedItems.map((garment) => (
-              <div className={`flat-item flat-${garment.category.toLowerCase()}`} key={garment.id}>
+              <div className={`flat-item piece flat-${garment.category.toLowerCase()}`} key={garment.id}>
                 <GarmentIllustration category={garment.category} tone={garment.tone} name={garmentName(garment, language)} itemType={garment.itemType} />
                 <strong>{itemTypeName(garment.itemType, language) ?? categoryName(garment.category, language)}</strong>
                 <small>{garmentName(garment, language)}</small>

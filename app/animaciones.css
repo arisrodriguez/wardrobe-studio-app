@@ -1,0 +1,188 @@
+/* Wardrobe Studio: animaciones solo con CSS
+   Adaptado a las clases actuales del proyecto. */
+
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Solo para quienes no pidieron reducir el movimiento */
+@media (prefers-reduced-motion: no-preference) {
+
+  /* 1. Tarjetas: se elevan al pasar el cursor */
+  .card {
+    transition: transform 250ms var(--ease-out), box-shadow 250ms var(--ease-out);
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgb(20 24 36 / 0.10);
+  }
+
+  /* 2. La prenda o el frasco crece un poco */
+  .card img,
+  .card .media svg {
+    transition: scale 400ms var(--ease-out);
+  }
+  .card:hover img,
+  .card:hover .media svg {
+    scale: 1.06;
+  }
+
+  /* 3. Aparición al hacer scroll (si el navegador lo soporta) */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+
+  /* 4. Outfit Builder: la pieza entra al cambiar. */
+  .piece {
+    animation: pop 350ms var(--ease-out);
+  }
+
+  /* 5. Corazón de favoritos (requiere aria-pressed en el botón) */
+  .fav[aria-pressed="true"] svg {
+    animation: heart 400ms var(--ease-out);
+    fill: currentColor;
+  }
+
+  /* 6. Botones: respuesta al clic */
+  button:not(:disabled) {
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, scale 120ms;
+  }
+  button:not(:disabled):active {
+    scale: 0.97;
+  }
+
+  /* 7. Detalle del perfume: animación de entrada y salida */
+  .perfume-detail,
+  .perfume-detail::backdrop {
+    transition: opacity 300ms, scale 300ms var(--ease-out),
+      overlay 300ms allow-discrete, display 300ms allow-discrete;
+  }
+
+  @starting-style {
+    .perfume-detail:popover-open {
+      opacity: 0;
+      scale: 0.94;
+    }
+    .perfume-detail:popover-open::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
+/* Estados del detalle del perfume */
+.perfume-detail {
+  width: min(90vw, 420px);
+  max-height: min(90vh, 760px);
+  margin: auto; /* centrado, aunque un reset quite los márgenes */
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 24px;
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: var(--shadow-popover);
+  opacity: 0;
+  scale: 0.94;
+}
+.perfume-detail:popover-open {
+  opacity: 1;
+  scale: 1;
+}
+.perfume-detail::backdrop {
+  background: rgb(20 24 36 / 0.5);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+}
+.perfume-detail:popover-open::backdrop {
+  opacity: 1;
+}
+.perfume-detail img {
+  width: 100%;
+  height: 320px;
+  object-fit: contain;
+}
+
+@keyframes reveal {
+  from { opacity: 0; translate: 0 32px; }
+  to   { opacity: 1; translate: 0 0; }
+}
+@keyframes pop {
+  from { opacity: 0; scale: 0.9; }
+  to   { opacity: 1; scale: 1; }
+}
+@keyframes heart {
+  40% { scale: 1.3; }
+}
+
+/* 8. Entrada en cascada: clase en la rejilla (no combinar con .reveal) */
+/* 9. Frasco flotante: clase .float en el contenedor de la foto */
+/* 10. Notas escalonadas: .notes-top, .notes-middle y .notes-base */
+.float {
+  position: relative;
+}
+.float::after {
+  content: "";
+  position: absolute;
+  left: 35%;
+  right: 35%;
+  bottom: 8%;
+  height: 10px;
+  border-radius: 50%;
+  background: rgb(20 24 36 / 0.18);
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stagger > * {
+    animation: rise 450ms var(--ease-out) backwards;
+  }
+  .stagger > :nth-child(2) { animation-delay: 60ms; }
+  .stagger > :nth-child(3) { animation-delay: 120ms; }
+  .stagger > :nth-child(4) { animation-delay: 180ms; }
+  .stagger > :nth-child(5) { animation-delay: 240ms; }
+  .stagger > :nth-child(n+6) { animation-delay: 300ms; }
+
+  .float img {
+    transition: translate 400ms var(--ease-out), scale 400ms var(--ease-out);
+  }
+  .float::after {
+    transition: scale 400ms var(--ease-out), opacity 400ms;
+  }
+  .card:hover .float img {
+    translate: 0 -8px;
+  }
+  .card:hover .float::after {
+    scale: 0.75;
+    opacity: 0.5;
+  }
+
+  .perfume-detail:popover-open :is(.notes-top, .notes-middle, .notes-base) {
+    animation: rise 400ms var(--ease-out) backwards;
+  }
+  .perfume-detail:popover-open .notes-top { animation-delay: 150ms; }
+  .perfume-detail:popover-open .notes-middle { animation-delay: 270ms; }
+  .perfume-detail:popover-open .notes-base { animation-delay: 390ms; }
+
+  /* Las tarjetas de perfume tienen su popover como hermano en la rejilla:
+     evitamos que stagger lo anime o desplace los retrasos de las tarjetas. */
+  .perfume-grid.stagger > .perfume-detail {
+    animation: none;
+    animation-delay: 0ms;
+  }
+  .perfume-grid.stagger > .perfume-card:nth-of-type(1) { animation-delay: 0ms; }
+  .perfume-grid.stagger > .perfume-card:nth-of-type(2) { animation-delay: 60ms; }
+  .perfume-grid.stagger > .perfume-card:nth-of-type(3) { animation-delay: 120ms; }
+  .perfume-grid.stagger > .perfume-card:nth-of-type(4) { animation-delay: 180ms; }
+  .perfume-grid.stagger > .perfume-card:nth-of-type(5) { animation-delay: 240ms; }
+  .perfume-grid.stagger > .perfume-card:nth-of-type(n+6) { animation-delay: 300ms; }
+}
+
+@keyframes rise {
+  from { opacity: 0; translate: 0 16px; }
+  to   { opacity: 1; translate: 0 0; }
+}

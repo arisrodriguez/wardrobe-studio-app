@@ -109,7 +109,7 @@ export default function OutfitsPage() {
         <select className="occasion-select" value={occasion} onChange={(event) => setOccasion(event.target.value)}><option value="All occasions">{t("allOccasions")}</option><option value="Event">{t("event")}</option><option value="Casual">{t("casual")}</option><option value="Dinner">{t("dinner")}</option><option value="Work">{t("work")}</option></select>
       </div>
       {filtered.length ? (
-        <div className="outfit-grid">
+        <div className="outfit-grid stagger">
           {filtered.map((outfit) => {
             const previewItems = outfit.garmentIds
               .flatMap((id) => garments.find((garment) => garment.id === id) ?? [])
@@ -127,8 +127,8 @@ export default function OutfitsPage() {
             ];
 
             return (
-            <article className="outfit-card large" key={outfit.id}>
-              <div className="outfit-preview">
+            <article className="outfit-card large card" key={outfit.id}>
+              <div className="outfit-preview media">
                 {previewItems.map((garment) => (
                   <div key={garment.id} className="preview-item">
                     <GarmentIllustration category={garment.category} tone={garment.tone} name={garmentName(garment, language)} itemType={garment.itemType} />
@@ -143,7 +143,7 @@ export default function OutfitsPage() {
                   {additionalLabels.length > 0 && <span className="outfit-extra-items"><strong>{t("alsoIncludes")}:</strong> {additionalLabels.join(" · ")}</span>}
                   <span className="outfit-socks"><strong>{t("recommendedSocks")}:</strong> {socksName(outfit, language)}</span>
                 </div>
-                <button className={`favorite-button ${isOutfitFavorite(outfit.id) ? "is-favorite" : ""}`} type="button" aria-label={isOutfitFavorite(outfit.id) ? t("removeFavorite") : t("addFavorite")} aria-pressed={isOutfitFavorite(outfit.id)} onClick={() => toggleOutfitFavorite(outfit.id)}><Heart size={17} fill={isOutfitFavorite(outfit.id) ? "currentColor" : "none"} /></button>
+                <button className={`favorite-button fav ${isOutfitFavorite(outfit.id) ? "is-favorite" : ""}`} type="button" aria-label={isOutfitFavorite(outfit.id) ? t("removeFavorite") : t("addFavorite")} title={isOutfitFavorite(outfit.id) ? t("removeFavorite") : t("addFavorite")} aria-pressed={isOutfitFavorite(outfit.id)} onClick={() => toggleOutfitFavorite(outfit.id)}><Heart size={17} fill={isOutfitFavorite(outfit.id) ? "currentColor" : "none"} /></button>
               </div>
               <div className="outfit-actions">
                 <span className={`status ${outfit.status.toLowerCase()}`}>{statusName(outfit.status, language)}</span>

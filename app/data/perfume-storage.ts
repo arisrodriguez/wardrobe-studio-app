@@ -1,12 +1,38 @@
 export type PerfumeList = "owned" | "wishlist";
 
+export const perfumeNoteLayers = ["top", "middle", "base"] as const;
+export type PerfumeNoteLayer = (typeof perfumeNoteLayers)[number];
+export type PerfumeNotes = Record<PerfumeNoteLayer, string[]>;
+
+export function emptyPerfumeNotes(): PerfumeNotes {
+  return { top: [], middle: [], base: [] };
+}
+
+export function clonePerfumeNotes(notes: PerfumeNotes): PerfumeNotes {
+  return {
+    top: [...notes.top],
+    middle: [...notes.middle],
+    base: [...notes.base],
+  };
+}
+
+export function perfumeNoteIds(notes: PerfumeNotes): string[] {
+  return perfumeNoteLayers.flatMap((layer) => notes[layer]);
+}
+
+export type CustomPerfumeNote = {
+  id: string;
+  label: string;
+};
+
 export type StoredPerfume = {
   id: string;
   name: string;
   brand: string;
   concentration: string;
   size: string;
-  notes: string[];
+  occasion: string;
+  notes: PerfumeNotes;
   image: Blob | string | null;
   list: PerfumeList;
 };
@@ -16,7 +42,8 @@ const objectStoreName = "perfumes";
 const settingsStoreName = "settings";
 const catalogSeedKey = "catalog-seeded";
 const catalogSeedVersionKey = "catalog-seed-version";
-const catalogSeedVersion = 5;
+const customNotesSettingsKey = "custom-perfume-notes";
+const catalogSeedVersion = 10;
 const catalogSeedUpdates: Record<number, string[]> = {
   2: ["rare-reef"],
   3: [
@@ -45,6 +72,100 @@ const catalogSeedImageUpdates: Record<number, string[]> = {
     "club-de-nuit-iconic",
   ],
 };
+const catalogSeedNoteUpdates: Record<number, string[]> = {
+  6: [
+    "rare-reef",
+    "club-de-nuit-intense-man",
+    "ocean-breeze",
+    "supremacy-not-only-intense",
+    "hawas-ice",
+    "odyssey-mega",
+    "9-pm-night-out",
+    "rome-extradose",
+    "dunescape",
+    "odyssey-aqua",
+    "nautica-voyage",
+    "eter-arabian-sky",
+    "rayhaan-tiger",
+    "club-de-nuit-iconic",
+  ],
+  7: [
+    "rare-reef",
+    "club-de-nuit-intense-man",
+    "ocean-breeze",
+    "supremacy-not-only-intense",
+    "hawas-ice",
+    "odyssey-mega",
+    "9-pm-night-out",
+    "rome-extradose",
+    "dunescape",
+    "odyssey-aqua",
+    "nautica-voyage",
+    "eter-arabian-sky",
+    "rayhaan-tiger",
+    "club-de-nuit-iconic",
+  ],
+  8: [
+    "rare-reef",
+    "club-de-nuit-intense-man",
+    "ocean-breeze",
+    "supremacy-not-only-intense",
+    "hawas-ice",
+    "odyssey-mega",
+    "9-pm-night-out",
+    "rome-extradose",
+    "dunescape",
+    "odyssey-aqua",
+    "nautica-voyage",
+    "eter-arabian-sky",
+    "rayhaan-tiger",
+    "club-de-nuit-iconic",
+  ],
+};
+const catalogSeedOccasionUpdates: Record<number, string[]> = {
+  9: [
+    "rare-reef",
+    "club-de-nuit-intense-man",
+    "ocean-breeze",
+    "supremacy-not-only-intense",
+    "hawas-ice",
+    "odyssey-mega",
+    "9-pm-night-out",
+    "rome-extradose",
+    "dunescape",
+    "odyssey-aqua",
+    "nautica-voyage",
+    "eter-arabian-sky",
+    "rayhaan-tiger",
+    "club-de-nuit-iconic",
+  ],
+  10: [
+    "rare-reef",
+    "club-de-nuit-intense-man",
+    "ocean-breeze",
+    "supremacy-not-only-intense",
+    "hawas-ice",
+    "odyssey-mega",
+    "9-pm-night-out",
+    "rome-extradose",
+    "dunescape",
+    "odyssey-aqua",
+    "nautica-voyage",
+    "eter-arabian-sky",
+    "rayhaan-tiger",
+    "club-de-nuit-iconic",
+  ],
+};
+const legacyPerfumeOccasions = new Set([
+  "Uso diario · Día",
+  "Noche · Eventos formales",
+  "Noche · Ocasiones formales",
+  "Uso diario · Oficina · Noche",
+  "Día · Oficina · Casual",
+  "Noche · Ocasiones especiales",
+  "Noche · Citas · Eventos",
+  "Noche · Citas",
+]);
 
 function sortPerfumesBySeedOrder(perfumes: StoredPerfume[], seed: StoredPerfume[]): StoredPerfume[] {
   const seedOrder = new Map(seed.map((perfume, index) => [perfume.id, index]));
@@ -76,11 +197,47 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
+function normalizePerfumeNotes(value: unknown): PerfumeNotes | null {
+  if (Array.isArray(value)) {
+    if (!value.every((note) => typeof note === "string")) return null;
+    return { ...emptyPerfumeNotes(), top: [...value] };
+  }
+  if (typeof value !== "object" || value === null) return null;
+  const notes = value as Record<string, unknown>;
+  const normalized = emptyPerfumeNotes();
+  for (const layer of perfumeNoteLayers) {
+    const layerNotes = notes[layer];
+    if (layerNotes === undefined) continue;
+    if (!Array.isArray(layerNotes) || !layerNotes.every((note) => typeof note === "string")) return null;
+    normalized[layer] = [...layerNotes];
+  }
+  return normalized;
+}
+
+function normalizeCustomPerfumeNotes(value: unknown): CustomPerfumeNote[] {
+  if (!Array.isArray(value)) return [];
+  const seenIds = new Set<string>();
+  const notes: CustomPerfumeNote[] = [];
+  for (const item of value) {
+    if (typeof item !== "object" || item === null) continue;
+    const record = item as Record<string, unknown>;
+    if (typeof record.id !== "string" || typeof record.label !== "string") continue;
+    const id = record.id.trim();
+    const label = record.label.trim().replace(/\s+/g, " ");
+    if (!id || !label || seenIds.has(id)) continue;
+    seenIds.add(id);
+    notes.push({ id, label });
+  }
+  return notes;
+}
+
 function normalizePerfume(value: unknown): StoredPerfume | null {
   if (typeof value !== "object" || value === null) return null;
   const perfume = value as Record<string, unknown>;
   const validList = perfume.list === undefined || perfume.list === "owned" || perfume.list === "wishlist";
   const image = perfume.image;
+  const notes = normalizePerfumeNotes(perfume.notes);
+  const occasion = perfume.occasion;
 
   if (
     typeof perfume.id !== "string" ||
@@ -88,8 +245,8 @@ function normalizePerfume(value: unknown): StoredPerfume | null {
     typeof perfume.brand !== "string" ||
     typeof perfume.concentration !== "string" ||
     typeof perfume.size !== "string" ||
-    !Array.isArray(perfume.notes) ||
-    !perfume.notes.every((note) => typeof note === "string") ||
+    (occasion !== undefined && typeof occasion !== "string") ||
+    !notes ||
     (image !== null && !(image instanceof Blob) && typeof image !== "string") ||
     !validList
   ) return null;
@@ -100,7 +257,8 @@ function normalizePerfume(value: unknown): StoredPerfume | null {
     brand: perfume.brand,
     concentration: perfume.concentration,
     size: perfume.size,
-    notes: perfume.notes,
+    occasion: typeof occasion === "string" ? occasion : "",
+    notes,
     image,
     list: perfume.list === "wishlist" ? "wishlist" : "owned",
   };
@@ -149,6 +307,7 @@ export async function getSavedPerfumes(seed: StoredPerfume[]): Promise<StoredPer
             id: "rare-reef",
             name: seedRareReef?.name ?? "Rare Reef",
             notes: seedRareReef?.notes ?? legacyRareReef.notes,
+            occasion: legacyRareReef.occasion || seedRareReef?.occasion || "",
             list: "owned",
           };
           perfumeStore.put(migratedRareReef);
@@ -163,6 +322,7 @@ export async function getSavedPerfumes(seed: StoredPerfume[]): Promise<StoredPer
           ...savedRareReef,
           name: seedRareReef.name,
           notes: seedRareReef.notes,
+          occasion: savedRareReef.occasion.trim() ? savedRareReef.occasion : seedRareReef.occasion,
           image: savedRareReef.image ?? seedRareReef.image,
           list: "owned",
         };
@@ -192,6 +352,35 @@ export async function getSavedPerfumes(seed: StoredPerfume[]): Promise<StoredPer
             if (existingIndex < 0 || !seedPerfume?.image || migratedRecords[existingIndex].image !== null) continue;
 
             const updatedPerfume = { ...migratedRecords[existingIndex], image: seedPerfume.image };
+            perfumeStore.put(updatedPerfume);
+            migratedRecords[existingIndex] = updatedPerfume;
+          }
+        }
+        for (let version = currentVersion + 1; version <= catalogSeedVersion; version += 1) {
+          for (const id of catalogSeedNoteUpdates[version] ?? []) {
+            const existingIndex = migratedRecords.findIndex((perfume) => perfume.id === id);
+            const seedPerfume = seed.find((perfume) => perfume.id === id);
+            if (existingIndex < 0 || !seedPerfume) continue;
+
+            const existingPerfume = migratedRecords[existingIndex];
+            if (JSON.stringify(existingPerfume.notes) === JSON.stringify(seedPerfume.notes)) continue;
+            const updatedPerfume = { ...existingPerfume, notes: clonePerfumeNotes(seedPerfume.notes) };
+            perfumeStore.put(updatedPerfume);
+            migratedRecords[existingIndex] = updatedPerfume;
+          }
+        }
+        for (let version = currentVersion + 1; version <= catalogSeedVersion; version += 1) {
+          for (const id of catalogSeedOccasionUpdates[version] ?? []) {
+            const existingIndex = migratedRecords.findIndex((perfume) => perfume.id === id);
+            const seedPerfume = seed.find((perfume) => perfume.id === id);
+            if (existingIndex < 0 || !seedPerfume) continue;
+
+            const existingPerfume = migratedRecords[existingIndex];
+            const canReplaceOccasion = version >= 10
+              ? !existingPerfume.occasion.trim() || legacyPerfumeOccasions.has(existingPerfume.occasion)
+              : !existingPerfume.occasion.trim();
+            if (!canReplaceOccasion) continue;
+            const updatedPerfume = { ...existingPerfume, occasion: seedPerfume.occasion };
             perfumeStore.put(updatedPerfume);
             migratedRecords[existingIndex] = updatedPerfume;
           }
@@ -256,6 +445,57 @@ export async function getSavedPerfumes(seed: StoredPerfume[]): Promise<StoredPer
     transaction.onabort = () => {
       database.close();
       reject(failure ?? transaction.error ?? new Error("Perfume storage initialization was aborted."));
+    };
+  });
+}
+
+export async function getSavedCustomPerfumeNotes(): Promise<CustomPerfumeNote[]> {
+  const database = await openDatabase();
+
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(settingsStoreName, "readonly");
+    const request = transaction.objectStore(settingsStoreName).get(customNotesSettingsKey);
+    let result: CustomPerfumeNote[] = [];
+    let failure: Error | null = null;
+
+    request.onsuccess = () => {
+      result = normalizeCustomPerfumeNotes(request.result);
+    };
+    request.onerror = () => {
+      failure = request.error ?? new Error("Unable to read saved custom perfume notes.");
+    };
+    transaction.oncomplete = () => {
+      database.close();
+      resolve(result);
+    };
+    transaction.onerror = () => {
+      database.close();
+      reject(failure ?? transaction.error ?? new Error("Unable to read saved custom perfume notes."));
+    };
+    transaction.onabort = () => {
+      database.close();
+      reject(failure ?? transaction.error ?? new Error("Reading custom perfume notes was aborted."));
+    };
+  });
+}
+
+export async function saveCustomPerfumeNotes(notes: CustomPerfumeNote[]): Promise<void> {
+  const database = await openDatabase();
+
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(settingsStoreName, "readwrite");
+    transaction.objectStore(settingsStoreName).put(normalizeCustomPerfumeNotes(notes), customNotesSettingsKey);
+    transaction.oncomplete = () => {
+      database.close();
+      resolve();
+    };
+    transaction.onerror = () => {
+      database.close();
+      reject(transaction.error ?? new Error("Unable to save custom perfume notes."));
+    };
+    transaction.onabort = () => {
+      database.close();
+      reject(transaction.error ?? new Error("Saving custom perfume notes was aborted."));
     };
   });
 }

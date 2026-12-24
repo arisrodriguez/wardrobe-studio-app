@@ -124,7 +124,7 @@ export default function WardrobePage() {
 
   return (
     <div className="page">
-      <div className="page-heading"><div><p className="eyebrow">{t("collection")}</p><h1>{t("wardrobeTitle")}</h1></div><button className="primary-button" type="button" onClick={openAddForm}><Plus size={17} />{t("addGarment")}</button></div>
+      <div className="page-heading"><div><p className="eyebrow">{t("collection")}</p><h1>{t("wardrobeTitle")}</h1></div><button className="primary-button" type="button" onClick={openAddForm}><Plus size={17} /><span className="button-label-full">{t("addGarment")}</span><span className="button-label-short">{t("addGarmentShort")}</span></button></div>
       <div className="toolbar">
         <label className="search-box"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("searchGarments")} /></label>
         <div className="category-filters">{categories.map((item) => <button key={item} className={category === item ? "selected" : ""} onClick={() => setCategory(item)}>{item === "All" ? t("all") : categoryName(item, language)}</button>)}</div>
@@ -132,17 +132,17 @@ export default function WardrobePage() {
       </div>
       <p className="result-count">{quantityLabel(visibleUnits, language)} {t("inventoryCount")} · {itemTypeCountLabel(filtered.length, language)}</p>
       {filtered.length ? (
-        <div className={`garment-grid ${view === "list" ? "list-view" : ""}`}>
+        <div className={`garment-grid stagger ${view === "list" ? "list-view" : ""}`}>
           {filtered.map((garment) => (
-            <article className="garment-card" key={garment.id}>
-              <div className="garment-image">
+            <article className="garment-card card" key={garment.id}>
+              <div className="garment-image media">
                 <GarmentIllustration category={garment.category} tone={garment.tone} name={garmentName(garment, language)} itemType={garment.itemType} />
               </div>
               <div className="garment-info">
                 <div className="garment-title-row">
                   <strong>{garmentName(garment, language)}</strong>
                   <div className="garment-card-actions">
-                    <button className="favorite-button" type="button" aria-label={isGarmentFavorite(garment.id) ? t("removeFavorite") : t("addFavorite")} aria-pressed={isGarmentFavorite(garment.id)} onClick={() => toggleGarmentFavorite(garment.id)}><Heart size={17} fill={isGarmentFavorite(garment.id) ? "currentColor" : "none"} /></button>
+                    <button className="favorite-button fav" type="button" aria-label={isGarmentFavorite(garment.id) ? t("removeFavorite") : t("addFavorite")} title={isGarmentFavorite(garment.id) ? t("removeFavorite") : t("addFavorite")} aria-pressed={isGarmentFavorite(garment.id)} onClick={() => toggleGarmentFavorite(garment.id)}><Heart size={17} fill={isGarmentFavorite(garment.id) ? "currentColor" : "none"} /></button>
                     <button className="entity-action-button" type="button" aria-label={`${t("edit")}: ${garmentName(garment, language)}`} title={t("edit")} onClick={() => openEditForm(garment)}><Pencil size={15} /></button>
                     <button className="entity-action-button delete-action" type="button" aria-label={`${t("delete")}: ${garmentName(garment, language)}`} title={t("delete")} onClick={() => setPendingDelete(garment)}><Trash2 size={15} /></button>
                   </div>

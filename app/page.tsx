@@ -43,7 +43,7 @@ export default function Home() {
     <div className="page">
       <div className="page-heading">
         <div><p className="eyebrow">{t("overviewEyebrow")}</p><h1>{t("overviewTitle")}</h1></div>
-        <Link className="primary-button" href="/builder"><Plus size={17} />{t("buildOutfit")}</Link>
+        <Link className="primary-button" href="/builder"><Plus size={17} /><span className="button-label-full">{t("buildOutfit")}</span><span className="button-label-short">{t("buildOutfitShort")}</span></Link>
       </div>
       <section className="stats-grid" aria-label={t("overview")}>
         <article className="stat-card"><span>{t("garments")}</span><strong>{totalPieces}</strong><small>{t("inventoryCount")}</small></article>
@@ -55,10 +55,10 @@ export default function Home() {
       {perfumeStorageError && <p className="persistence-warning" role="alert">{t("perfumeStorageError")}</p>}
       <section className="content-section">
         <div className="section-heading"><div><p className="eyebrow">{t("wardrobe")}</p><h2>{t("recentlyAdded")}</h2></div><Link href="/wardrobe">{t("viewAll")} <ArrowUpRight size={15} /></Link></div>
-        <div className="garment-grid compact">
+        <div className="garment-grid compact stagger">
           {recent.map((garment) => (
-            <article className="garment-card" key={garment.id}>
-              <div className="garment-image"><GarmentIllustration category={garment.category} tone={garment.tone} name={garmentName(garment, language)} itemType={garment.itemType} /></div>
+            <article className="garment-card card" key={garment.id}>
+              <div className="garment-image media"><GarmentIllustration category={garment.category} tone={garment.tone} name={garmentName(garment, language)} itemType={garment.itemType} /></div>
               <div className="garment-info"><strong>{garmentName(garment, language)}</strong><span>{categoryName(garment.category, language)} · {garmentColor(garment, language)}</span></div>
             </article>
           ))}
@@ -68,8 +68,8 @@ export default function Home() {
         <div className="section-heading"><div><p className="eyebrow">{t("combinations")}</p><h2>{t("outfits")}</h2></div><Link href="/outfits">{t("viewAll")} <ArrowUpRight size={15} /></Link></div>
         <div className="outfit-grid">
           {featured.map((outfit) => (
-            <Link className="outfit-card" href="/outfits" key={outfit.id}>
-              <div className="outfit-preview">
+            <Link className="outfit-card card reveal" href="/outfits" key={outfit.id}>
+              <div className="outfit-preview media">
                 {outfit.garmentIds.slice(0, 4).map((id) => {
                   const garment = garments.find((item) => item.id === id);
                   return garment ? <div key={id} className="preview-item"><GarmentIllustration category={garment.category} tone={garment.tone} name={garmentName(garment, language)} itemType={garment.itemType} />{(garment.category === "Blazers" || garment.category === "Jackets") && <span className="preview-type-label">{categoryName(garment.category, language)}</span>}</div> : null;

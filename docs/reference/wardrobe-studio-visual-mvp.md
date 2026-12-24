@@ -28,14 +28,39 @@ Crear una experiencia de guardarropa digital con apariencia **premium, limpia y 
 
 ### Estilo
 
-- Fondo general marfil muy claro o gris cálido.
-- Superficies blancas, bordes sutiles y sombras discretas.
-- Texto principal en carbón/negro suave.
-- Un único color de acento sobrio (oliva oscuro o verde grisáceo).
+- Estilo limpio y moderno: grises fríos con índigo. Separa las tarjetas del fondo y no compite con los colores de la ropa.
+- Fondo general gris frío (`#EEF0F4`), superficies blancas (`#FFFFFF`), bordes `#D8DCE5` y sombra suave `0 1px 3px rgb(20 24 36 / 0.08)`.
+- Fondo uniforme para las imágenes de prendas, combinaciones y perfumes (`#E4E7EE`), para que el catálogo se vea consistente y las prendas claras no se pierdan.
+- Texto principal `#141824` y texto secundario `#545B6B`.
+- Color principal índigo (`#4338CA`) para botones, menú activo, enlaces y foco; hover `#3730A3`; selección suave `#E8E7FB`; texto sobre color principal `#FFFFFF`.
+- Acento terracota (`#C2410C`) reservado para favoritos y elementos destacados.
+- Bordes de campos y selectores `#858D9D`.
 - Tipografía sans-serif moderna y legible; jerarquía clara entre títulos, etiquetas y metadatos.
 - Ilustraciones grandes, limpias y consistentes; priorizar que cada prenda se distinga sobre los adornos de interfaz.
 - Espaciado generoso, esquinas moderadamente redondeadas e iconografía Lucide.
 - Evitar gradientes llamativos, exceso de tarjetas, colores saturados y efectos decorativos innecesarios.
+- Dejar un solo botón principal relleno por pantalla.
+- No depender solo del color: acompañar favoritos y estados con un icono o texto.
+- Enlaces de “Ver todo” y acciones de texto en índigo (`--primary`).
+
+### Paleta de colores
+
+| Uso | Variable | Hex |
+| --- | --- | --- |
+| Fondo de la app | `--bg` | `#EEF0F4` |
+| Tarjetas, menú lateral y barra superior | `--surface` | `#FFFFFF` |
+| Fondo de imágenes de prendas y perfumes | `--media` | `#E4E7EE` |
+| Bordes de tarjetas | `--border` | `#D8DCE5` |
+| Bordes de campos y selectores | `--border-input` | `#858D9D` |
+| Texto principal | `--text` | `#141824` |
+| Texto secundario | `--text-muted` | `#545B6B` |
+| Principal (botones, menú activo, enlaces) | `--primary` | `#4338CA` |
+| Principal al pasar el cursor | `--primary-hover` | `#3730A3` |
+| Selección suave | `--primary-soft` | `#E8E7FB` |
+| Texto sobre el color principal | `--on-primary` | `#FFFFFF` |
+| Favoritos y destacados | `--accent` | `#C2410C` |
+
+Los estilos usan estos tokens como base en `app/globals.css`, con alias semánticos para bordes, textos y estados.
 
 La interfaz debe sentirse como una herramienta personal de estilo: discreta, ordenada y elegante.
 

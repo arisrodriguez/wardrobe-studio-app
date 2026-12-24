@@ -2,111 +2,206 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Droplets, Heart, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
+import { Droplets, Heart, PackageCheck, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
 import { useLanguage } from "../components/LanguageContext";
 import { useFavorites } from "../components/FavoritesContext";
 import ConfirmDialog from "../components/ConfirmDialog";
-import { deletePerfume, getSavedPerfumes, savePerfume, type StoredPerfume } from "../data/perfume-storage";
-import { commonConcentrations, commonPerfumeNotes, getSortedCommonPerfumeNotes, seededPerfumes, sortPerfumeNotes } from "../data/perfumes";
+import PerfumeNoteGroups from "../components/PerfumeNoteGroups";
+import PerfumeOccasion from "../components/PerfumeOccasion";
+import {
+  clonePerfumeNotes,
+  deletePerfume,
+  emptyPerfumeNotes,
+  getSavedCustomPerfumeNotes,
+  getSavedPerfumes,
+  perfumeNoteIds,
+  perfumeNoteLayers,
+  saveCustomPerfumeNotes,
+  savePerfume,
+  type CustomPerfumeNote,
+  type PerfumeNoteLayer,
+  type PerfumeNotes,
+  type StoredPerfume,
+} from "../data/perfume-storage";
+import { commonConcentrations, commonPerfumeOccasions, findCommonPerfumeNoteByLabel, getSortedPerfumeNoteOptions, normalizePerfumeNoteLabel, perfumeNoteLabel, perfumeOccasionLabel, seededPerfumes } from "../data/perfumes";
 import { translate } from "../data/translations";
 
 type TranslationKey = Parameters<typeof translate>[1];
 type PerfumeCardData = StoredPerfume & { imageSrc: string | null };
+
+const noteLayerKeys = {
+  top: "noteTop",
+  middle: "noteMiddle",
+  base: "noteBase",
+} as const;
+const noteLayerShortKeys = {
+  top: "noteTopShort",
+  middle: "noteMiddleShort",
+  base: "noteBaseShort",
+} as const;
 
 function createId() {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
 function normalizeSearch(value: string) {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  return normalizePerfumeNoteLabel(value);
 }
 
-function matchesPerfume(perfume: StoredPerfume, query: string) {
+function matchesPerfume(perfume: StoredPerfume, query: string, customNotes: readonly CustomPerfumeNote[]) {
   if (!query) return true;
   const searchValues = [
     perfume.name,
     perfume.brand,
     perfume.concentration,
     perfume.size,
-    ...perfume.notes.flatMap((noteId) => {
-      const note = commonPerfumeNotes.find((item) => item.id === noteId);
-      return [noteId, note?.es ?? "", note?.en ?? ""];
-    }),
+    perfume.occasion,
+    perfumeOccasionLabel(perfume.occasion, "es"),
+    perfumeOccasionLabel(perfume.occasion, "en"),
+    ...perfumeNoteIds(perfume.notes).flatMap((noteId) => [
+      noteId,
+      perfumeNoteLabel(noteId, "es", customNotes),
+      perfumeNoteLabel(noteId, "en", customNotes),
+    ]),
   ];
 
   return searchValues.some((value) => normalizeSearch(value).includes(query));
-}
-
-function perfumeNoteLabel(noteId: string, language: "es" | "en") {
-  return commonPerfumeNotes.find((note) => note.id === noteId)?.[language] ?? noteId;
 }
 
 function PerfumeCard({
   perfume,
   t,
   language,
+  customNotes,
   onEdit,
   onRemove,
   onToggleFavorite,
+  onMoveToCollection,
+  isMoving = false,
   isFavorite,
   badge,
   eagerImage = false,
+  reveal = true,
 }: {
   perfume: PerfumeCardData;
   t: (key: TranslationKey) => string;
   language: "es" | "en";
+  customNotes: readonly CustomPerfumeNote[];
   onEdit: () => void;
   onRemove: () => void;
   onToggleFavorite: () => void;
+  onMoveToCollection?: () => void;
+  isMoving?: boolean;
   isFavorite: boolean;
   badge?: string;
   eagerImage?: boolean;
+  reveal?: boolean;
 }) {
+  const detailId = `perfume-detail-${perfume.id}`;
+
   return (
-    <article className="perfume-card">
-      <div className="perfume-image">
-        {perfume.imageSrc ? (
-          <Image src={perfume.imageSrc} alt={perfume.name} fill sizes="(max-width: 700px) 100vw, (max-width: 980px) 50vw, 33vw" loading={eagerImage ? "eager" : "lazy"} unoptimized />
-        ) : (
-          <div className="perfume-image-placeholder" aria-label={t("noPerfumePhoto")}>
-            <Droplets size={28} />
-            <span>{t("noPerfumePhoto")}</span>
+    <>
+      <article className={`perfume-card card${reveal ? " reveal" : ""}`}>
+        <div className="perfume-image float">
+          <button
+            className="perfume-photo-trigger media"
+            type="button"
+            popoverTarget={detailId}
+            aria-label={`${t("viewGarmentDetails")}: ${perfume.name}`}
+            aria-haspopup="dialog"
+          >
+            {perfume.imageSrc ? (
+              <Image src={perfume.imageSrc} alt={perfume.name} fill sizes="(max-width: 700px) 100vw, (max-width: 980px) 50vw, 33vw" loading={eagerImage ? "eager" : "lazy"} unoptimized />
+            ) : (
+              <div className="perfume-image-placeholder" aria-label={t("noPerfumePhoto")}>
+                <Droplets size={28} />
+                <span>{t("noPerfumePhoto")}</span>
+              </div>
+            )}
+          </button>
+          <button
+            className={`favorite-button perfume-favorite-button fav ${isFavorite ? "is-favorite" : ""}`}
+            type="button"
+            aria-label={`${t(isFavorite ? "removeFavorite" : "addFavorite")}: ${perfume.name}`}
+            title={t(isFavorite ? "removeFavorite" : "addFavorite")}
+            aria-pressed={isFavorite}
+            onClick={onToggleFavorite}
+          >
+            <Heart size={17} fill={isFavorite ? "currentColor" : "none"} />
+          </button>
+        </div>
+        <div className="perfume-info">
+          <div className="perfume-title-row">
+            <div>
+              <h3>{perfume.name}</h3>
+              {perfume.brand && <span className="perfume-brand">{perfume.brand}</span>}
+            </div>
+            {badge && <span className="perfume-badge">{badge}</span>}
+            <div className="perfume-card-actions">
+              {onMoveToCollection && (
+                <button
+                  className="entity-action-button move-action"
+                  type="button"
+                  disabled={isMoving}
+                  aria-label={`${t("moveToMyPerfumes")}: ${perfume.name}`}
+                  title={t("moveToMyPerfumes")}
+                  onClick={onMoveToCollection}
+                >
+                  <PackageCheck size={15} />
+                </button>
+              )}
+              <button className="entity-action-button" type="button" aria-label={`${t("edit")}: ${perfume.name}`} title={t("edit")} onClick={onEdit}>
+                <Pencil size={15} />
+              </button>
+              <button className="entity-action-button delete-action" type="button" aria-label={`${t("removePerfume")}: ${perfume.name}`} title={t("removePerfume")} onClick={onRemove}>
+                <Trash2 size={15} />
+              </button>
+            </div>
           </div>
-        )}
-        <button
-          className={`favorite-button perfume-favorite-button ${isFavorite ? "is-favorite" : ""}`}
-          type="button"
-          aria-label={`${t(isFavorite ? "removeFavorite" : "addFavorite")}: ${perfume.name}`}
-          aria-pressed={isFavorite}
-          onClick={onToggleFavorite}
-        >
-          <Heart size={17} fill={isFavorite ? "currentColor" : "none"} />
-        </button>
-      </div>
-      <div className="perfume-info">
-        <div className="perfume-title-row">
+          <p className="perfume-meta">{[perfume.concentration, perfume.size].filter(Boolean).join(" · ")}</p>
+          <PerfumeOccasion occasion={perfume.occasion} language={language} />
+          <PerfumeNoteGroups notes={perfume.notes} language={language} customNotes={customNotes} />
+        </div>
+      </article>
+      <div
+        className="perfume-detail"
+        id={detailId}
+        popover="auto"
+        role="dialog"
+        aria-labelledby={`${detailId}-title`}
+      >
+        <div className="perfume-detail-header">
           <div>
-            <h3>{perfume.name}</h3>
-            {perfume.brand && <span className="perfume-brand">{perfume.brand}</span>}
+            <p className="eyebrow">{t("perfumes")}</p>
+            <h2 id={`${detailId}-title`}>{perfume.name}</h2>
+            {perfume.brand && <span className="perfume-detail-brand">{t("brand")}: {perfume.brand}</span>}
           </div>
-          {badge && <span className="perfume-badge">{badge}</span>}
-          <div className="perfume-card-actions">
-            <button className="entity-action-button" type="button" aria-label={`${t("edit")}: ${perfume.name}`} title={t("edit")} onClick={onEdit}>
-              <Pencil size={15} />
-            </button>
-            <button className="entity-action-button delete-action" type="button" aria-label={`${t("removePerfume")}: ${perfume.name}`} title={t("removePerfume")} onClick={onRemove}>
-              <Trash2 size={15} />
-            </button>
-          </div>
+          <button
+            className="icon-button perfume-detail-close"
+            type="button"
+            popoverTarget={detailId}
+            popoverTargetAction="hide"
+            aria-label={t("closeDetails")}
+            title={t("closeDetails")}
+          >
+            <X size={18} />
+          </button>
+        </div>
+        <div className="perfume-detail-media">
+          {perfume.imageSrc ? (
+            <Image src={perfume.imageSrc} alt={perfume.name} fill sizes="(max-width: 700px) 90vw, 420px" loading="lazy" unoptimized />
+          ) : (
+            <div className="perfume-image-placeholder" aria-label={t("noPerfumePhoto")}>
+              <Droplets size={28} />
+              <span>{t("noPerfumePhoto")}</span>
+            </div>
+          )}
         </div>
         <p className="perfume-meta">{[perfume.concentration, perfume.size].filter(Boolean).join(" · ")}</p>
-        {perfume.notes.length > 0 && (
-          <div className="perfume-tags" aria-label={t("perfumeNotes")}>
-            {sortPerfumeNotes(perfume.notes, language).map((note) => <span className="perfume-tag" key={note}>{perfumeNoteLabel(note, language)}</span>)}
-          </div>
-        )}
+        <PerfumeOccasion occasion={perfume.occasion} language={language} />
+        <PerfumeNoteGroups notes={perfume.notes} language={language} customNotes={customNotes} />
       </div>
-    </article>
+    </>
   );
 }
 
@@ -121,6 +216,7 @@ export default function PerfumesPage() {
   const [persistenceError, setPersistenceError] = useState(false);
   const [editingPerfumeId, setEditingPerfumeId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PerfumeCardData | null>(null);
+  const [movingPerfumeId, setMovingPerfumeId] = useState<string | null>(null);
   const [formError, setFormError] = useState("");
   const [query, setQuery] = useState("");
   const [name, setName] = useState("");
@@ -128,7 +224,14 @@ export default function PerfumesPage() {
   const [concentration, setConcentration] = useState("");
   const [customConcentration, setCustomConcentration] = useState("");
   const [size, setSize] = useState("");
-  const [selectedNotes, setSelectedNotes] = useState<string[]>([]);
+  const [occasion, setOccasion] = useState("");
+  const [customOccasion, setCustomOccasion] = useState("");
+  const [selectedNotes, setSelectedNotes] = useState<PerfumeNotes>(() => emptyPerfumeNotes());
+  const [activeNoteLayer, setActiveNoteLayer] = useState<PerfumeNoteLayer>("top");
+  const [customNotes, setCustomNotes] = useState<CustomPerfumeNote[]>([]);
+  const [customNoteDraft, setCustomNoteDraft] = useState("");
+  const [customNoteError, setCustomNoteError] = useState("");
+  const [addingCustomNote, setAddingCustomNote] = useState(false);
   const [image, setImage] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
   const imageInput = useRef<HTMLInputElement | null>(null);
@@ -138,8 +241,19 @@ export default function PerfumesPage() {
   useEffect(() => {
     const urls = objectUrls.current;
     let active = true;
-    void getSavedPerfumes(seededPerfumes).then((savedPerfumes) => {
+    void Promise.all([
+      getSavedPerfumes(seededPerfumes),
+      getSavedCustomPerfumeNotes().catch((error: unknown) => {
+        console.error("Unable to load saved custom perfume notes.", error);
+        return null;
+      }),
+    ]).then(([savedPerfumes, savedCustomNotes]) => {
       if (!active) return;
+      if (savedCustomNotes) {
+        setCustomNotes(savedCustomNotes);
+      } else {
+        setPersistenceError(true);
+      }
       setPerfumes(savedPerfumes.map((perfume) => {
         let imageSrc: string | null;
         if (typeof perfume.image === "string") {
@@ -185,7 +299,12 @@ export default function PerfumesPage() {
     setConcentration("");
     setCustomConcentration("");
     setSize("");
-    setSelectedNotes([]);
+    setOccasion("");
+    setCustomOccasion("");
+    setSelectedNotes(emptyPerfumeNotes());
+    setActiveNoteLayer("top");
+    setCustomNoteDraft("");
+    setCustomNoteError("");
     if (selectedImageUrl.current) URL.revokeObjectURL(selectedImageUrl.current);
     selectedImageUrl.current = null;
     setImage(null);
@@ -215,7 +334,13 @@ export default function PerfumesPage() {
     setConcentration(knownConcentration ? perfume.concentration : "other");
     setCustomConcentration(knownConcentration ? "" : perfume.concentration);
     setSize(perfume.size);
-    setSelectedNotes([...perfume.notes]);
+    const knownOccasion = commonPerfumeOccasions.some((option) => option.value === perfume.occasion);
+    setOccasion(knownOccasion ? perfume.occasion : perfume.occasion ? "other" : "");
+    setCustomOccasion(knownOccasion ? "" : perfume.occasion);
+    setSelectedNotes(clonePerfumeNotes(perfume.notes));
+    setActiveNoteLayer("top");
+    setCustomNoteDraft("");
+    setCustomNoteError("");
     setImage(null);
     setImagePreviewUrl(perfume.imageSrc);
     setFormError("");
@@ -242,7 +367,8 @@ export default function PerfumesPage() {
       brand: brand.trim(),
       concentration: (concentration === "other" ? customConcentration : concentration).trim(),
       size: size.trim(),
-      notes: selectedNotes,
+      occasion: (occasion === "other" ? customOccasion : occasion).trim(),
+      notes: clonePerfumeNotes(selectedNotes),
       image: image ?? existing?.image ?? null,
       list: existing?.list ?? "owned",
     };
@@ -277,6 +403,104 @@ export default function PerfumesPage() {
     }
   };
 
+  const toggleSelectedNote = (noteId: string, layer: PerfumeNoteLayer, checked: boolean) => {
+    setSelectedNotes((current) => {
+      const next: PerfumeNotes = {
+        top: current.top.filter((id) => id !== noteId),
+        middle: current.middle.filter((id) => id !== noteId),
+        base: current.base.filter((id) => id !== noteId),
+      };
+      if (checked) next[layer] = [...next[layer], noteId];
+      return next;
+    });
+    setCustomNoteError("");
+  };
+
+  const addCustomNote = async () => {
+    if (addingCustomNote) return;
+    setCustomNoteError("");
+    const label = customNoteDraft.trim().replace(/\s+/g, " ");
+    if (!label) {
+      setCustomNoteError(t("customNoteRequired"));
+      return;
+    }
+    if (label.length > 60) {
+      setCustomNoteError(t("customNoteTooLong"));
+      return;
+    }
+
+    const isSelected = (noteId: string) =>
+      perfumeNoteLayers.some((layer) => selectedNotes[layer].includes(noteId));
+
+    const commonNote = findCommonPerfumeNoteByLabel(label);
+    if (commonNote) {
+      if (isSelected(commonNote.id)) {
+        setCustomNoteError(t("customNoteDuplicate"));
+        return;
+      }
+      toggleSelectedNote(commonNote.id, activeNoteLayer, true);
+      setCustomNoteDraft("");
+      return;
+    }
+
+    const normalizedLabel = normalizePerfumeNoteLabel(label);
+    const existingCustomNote = customNotes.find(
+      (note) => normalizePerfumeNoteLabel(note.label) === normalizedLabel,
+    );
+    if (existingCustomNote) {
+      if (isSelected(existingCustomNote.id)) {
+        setCustomNoteError(t("customNoteDuplicate"));
+        return;
+      }
+      toggleSelectedNote(existingCustomNote.id, activeNoteLayer, true);
+      setCustomNoteDraft("");
+      return;
+    }
+
+    const newNote: CustomPerfumeNote = { id: `custom:${createId()}`, label };
+    setAddingCustomNote(true);
+    try {
+      const nextCustomNotes = [...customNotes, newNote];
+      await saveCustomPerfumeNotes(nextCustomNotes);
+      setCustomNotes(nextCustomNotes);
+      toggleSelectedNote(newNote.id, activeNoteLayer, true);
+      setCustomNoteDraft("");
+      setPersistenceError(false);
+    } catch (error) {
+      console.error("Unable to save custom perfume note.", error);
+      setPersistenceError(true);
+      setCustomNoteError(t("perfumeStorageError"));
+    } finally {
+      setAddingCustomNote(false);
+    }
+  };
+
+  const movePerfumeToCollection = async (perfume: PerfumeCardData) => {
+    if (movingPerfumeId) return;
+    setMovingPerfumeId(perfume.id);
+    try {
+      const movedPerfume: StoredPerfume = {
+        id: perfume.id,
+        name: perfume.name,
+        brand: perfume.brand,
+        concentration: perfume.concentration,
+        size: perfume.size,
+        occasion: perfume.occasion,
+        notes: clonePerfumeNotes(perfume.notes),
+        image: perfume.image,
+        list: "owned",
+      };
+      await savePerfume(movedPerfume);
+      setPerfumes((current) => current.map((item) => item.id === movedPerfume.id ? { ...movedPerfume, imageSrc: perfume.imageSrc } : item));
+      setPersistenceError(false);
+    } catch (error) {
+      console.error("Unable to move perfume to the collection.", error);
+      setPersistenceError(true);
+    } finally {
+      setMovingPerfumeId(null);
+    }
+  };
+
   const confirmDeletePerfume = async () => {
     if (!pendingDelete) return;
     try {
@@ -298,15 +522,15 @@ export default function PerfumesPage() {
 
   const editingPerfume = perfumes.find((perfume) => perfume.id === editingPerfumeId);
   const normalizedQuery = normalizeSearch(query);
-  const collection = perfumes.filter((perfume) => perfume.list === "owned" && matchesPerfume(perfume, normalizedQuery));
-  const desiredPerfumes = perfumes.filter((perfume) => perfume.list === "wishlist" && matchesPerfume(perfume, normalizedQuery));
+  const collection = perfumes.filter((perfume) => perfume.list === "owned" && matchesPerfume(perfume, normalizedQuery, customNotes));
+  const desiredPerfumes = perfumes.filter((perfume) => perfume.list === "wishlist" && matchesPerfume(perfume, normalizedQuery, customNotes));
 
   return (
     <div className="page">
       <div className="page-heading">
         <div><p className="eyebrow">{t("perfumes")}</p><h1>{t("perfumeCollectionTitle")}</h1></div>
         <button className="primary-button" type="button" disabled={loading} onClick={openAddForm}>
-          <Plus size={17} />{t("addPerfume")}
+          <Plus size={17} /><span className="button-label-full">{t("addPerfume")}</span><span className="button-label-short">{t("addPerfumeShort")}</span>
         </button>
       </div>
       {persistenceError && <p className="persistence-warning" role="alert">{t("perfumeStorageError")}</p>}
@@ -330,14 +554,16 @@ export default function PerfumesPage() {
         {loading ? (
           <p className="perfume-loading" role="status">{t("loadingPerfumes")}</p>
         ) : collection.length ? (
-          <div className="perfume-grid">
+          <div className="perfume-grid stagger">
             {collection.map((perfume) => (
               <PerfumeCard
                 key={perfume.id}
                 perfume={perfume}
                 t={t}
                 language={language}
+                customNotes={customNotes}
                 isFavorite={isPerfumeFavorite(perfume.id)}
+                reveal={false}
                 onEdit={() => openEditForm(perfume)}
                 onRemove={() => setPendingDelete(perfume)}
                 onToggleFavorite={() => togglePerfumeFavorite(perfume.id)}
@@ -363,10 +589,13 @@ export default function PerfumesPage() {
                 perfume={perfume}
                 t={t}
                 language={language}
+                customNotes={customNotes}
                 isFavorite={isPerfumeFavorite(perfume.id)}
                 onEdit={() => openEditForm(perfume)}
                 onRemove={() => setPendingDelete(perfume)}
                 onToggleFavorite={() => togglePerfumeFavorite(perfume.id)}
+                onMoveToCollection={() => { void movePerfumeToCollection(perfume); }}
+                isMoving={movingPerfumeId === perfume.id}
                 badge={t("desired")}
                 eagerImage={index === 0}
               />
@@ -386,8 +615,9 @@ export default function PerfumesPage() {
             </div>
             <form onSubmit={(event) => { void savePerfumeEntry(event); }}>
               <div className="form-grid">
-                <label>{t("perfumeName")}<input autoFocus required placeholder={t("perfumeNamePlaceholder")} value={name} onChange={(event) => setName(event.target.value)} /></label>
+                <label className="span-two">{t("perfumeName")}<input autoFocus required placeholder={t("perfumeNamePlaceholder")} value={name} onChange={(event) => setName(event.target.value)} /></label>
                 <label>{t("brand")}<input placeholder={t("brandPlaceholder")} value={brand} onChange={(event) => setBrand(event.target.value)} /></label>
+                <label>{t("size")}<input placeholder={t("sizePlaceholder")} value={size} onChange={(event) => setSize(event.target.value)} /></label>
                 <label>{t("concentration")}
                   <select required value={concentration} onChange={(event) => setConcentration(event.target.value)}>
                     <option value="">{t("chooseConcentration")}</option>
@@ -395,10 +625,19 @@ export default function PerfumesPage() {
                     <option value="other">{t("otherConcentration")}</option>
                   </select>
                 </label>
+                <label>{t("perfumeOccasion")}
+                  <select value={occasion} onChange={(event) => setOccasion(event.target.value)}>
+                    <option value="">{t("choosePerfumeOccasion")}</option>
+                    {commonPerfumeOccasions.map((option) => <option key={option.value} value={option.value}>{option[language]}</option>)}
+                    <option value="other">{t("otherPerfumeOccasion")}</option>
+                  </select>
+                </label>
                 {concentration === "other" && (
-                  <label>{t("customConcentration")}<input required placeholder={t("customConcentrationPlaceholder")} value={customConcentration} onChange={(event) => setCustomConcentration(event.target.value)} /></label>
+                  <label className="span-two">{t("customConcentration")}<input required placeholder={t("customConcentrationPlaceholder")} value={customConcentration} onChange={(event) => setCustomConcentration(event.target.value)} /></label>
                 )}
-                <label>{t("size")}<input placeholder={t("sizePlaceholder")} value={size} onChange={(event) => setSize(event.target.value)} /></label>
+                {occasion === "other" && (
+                  <label className="span-two">{t("customPerfumeOccasion")}<input required maxLength={140} placeholder={t("perfumeOccasionPlaceholder")} value={customOccasion} onChange={(event) => setCustomOccasion(event.target.value)} /></label>
+                )}
                 <div className={`span-two perfume-upload-field ${imagePreviewUrl ? "has-image" : ""}`}>
                   <span className="perfume-upload-icon">
                     {imagePreviewUrl ? (
@@ -437,27 +676,68 @@ export default function PerfumesPage() {
                 <fieldset className="span-two perfume-note-picker">
                   <legend>{t("perfumeNotes")}</legend>
                   <p className="perfume-note-help">{t("perfumeNotesHint")}</p>
-                  <div className="perfume-note-options">
-                    {getSortedCommonPerfumeNotes(language).map((note) => (
-                      <label className="perfume-note-option" key={note.id}>
+                  <div className="perfume-note-layer-tabs" role="tablist" aria-label={t("perfumeNotes")}>
+                    {perfumeNoteLayers.map((layer) => (
+                      <button
+                        key={layer}
+                        className={`perfume-note-layer-tab ${activeNoteLayer === layer ? "is-active" : ""}`}
+                        type="button"
+                        role="tab"
+                        aria-label={t(noteLayerKeys[layer])}
+                        aria-selected={activeNoteLayer === layer}
+                        onClick={() => setActiveNoteLayer(layer)}
+                      >
+                        <span className="perfume-note-layer-tab-label">{t(noteLayerKeys[layer])}</span>
+                        <span className="perfume-note-layer-tab-label-short">{t(noteLayerShortKeys[layer])}</span>
+                        {selectedNotes[layer].length > 0 && <span className="perfume-note-layer-count">{selectedNotes[layer].length}</span>}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="perfume-note-options" role="tabpanel" aria-label={t(noteLayerKeys[activeNoteLayer])}>
+                    {getSortedPerfumeNoteOptions(language, customNotes).map((note) => (
+                      <label className={`perfume-note-option ${note.isCustom ? "is-custom" : ""}`} key={note.id}>
                         <input
                           type="checkbox"
-                          checked={selectedNotes.includes(note.id)}
-                          onChange={(event) => setSelectedNotes((current) => event.target.checked
-                            ? [...current, note.id]
-                            : current.filter((selected) => selected !== note.id))}
+                          checked={selectedNotes[activeNoteLayer].includes(note.id)}
+                          onChange={(event) => toggleSelectedNote(note.id, activeNoteLayer, event.target.checked)}
                         />
-                        <span>{note[language]}</span>
+                        <span>{note.label}</span>
                       </label>
                     ))}
                   </div>
+                  <div className="perfume-note-custom">
+                    <label>
+                      <span>{t("customNoteInput")}</span>
+                      <input
+                        type="text"
+                        maxLength={60}
+                        placeholder={t("customNotePlaceholder")}
+                        value={customNoteDraft}
+                        onChange={(event) => {
+                          setCustomNoteDraft(event.target.value);
+                          setCustomNoteError("");
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") {
+                            event.preventDefault();
+                            void addCustomNote();
+                          }
+                        }}
+                      />
+                    </label>
+                    <button
+                      className="secondary-button"
+                      type="button"
+                      disabled={addingCustomNote}
+                      onClick={() => { void addCustomNote(); }}
+                    >
+                      <Plus size={14} />{t("addCustomNote")}
+                    </button>
+                  </div>
+                  {customNoteError && <p className="form-error perfume-note-custom-error" role="alert">{customNoteError}</p>}
                 </fieldset>
               </div>
-              {selectedNotes.length > 0 && (
-                <div className="perfume-tags perfume-form-tags" aria-label={t("perfumeNotes")}>
-                  {sortPerfumeNotes(selectedNotes, language).map((note) => <span className="perfume-tag" key={note}>{perfumeNoteLabel(note, language)}</span>)}
-                </div>
-              )}
+              <PerfumeNoteGroups notes={selectedNotes} language={language} customNotes={customNotes} className="perfume-form-tags" />
               {formError && <p className="form-error" role="alert">{formError}</p>}
               <div className="modal-actions">
                 <button className="secondary-button" type="button" onClick={closeForm}>{t("cancel")}</button>
